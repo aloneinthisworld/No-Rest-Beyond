@@ -1,0 +1,50 @@
+# No Rest Beyond
+
+A turn-based RPG for the browser. A tribute to Rose (dog) and Dexter (cat).
+The full plan is docs/masterplan.md. It is very long: search for the heading you
+need and read only that part, never the whole file. The story is docs/story.md.
+
+## How we work
+1. Do only the step I name. No extra features, no new libraries without asking.
+2. Say in two sentences what you will do, then do it.
+3. Write or update tests first when a rule of the fight changes.
+4. Run all tests before you say that something is finished.
+5. End with: what changed, how I check it on my phone, what could go wrong.
+6. If something needs more than thirty minutes, stop and offer a smaller version.
+7. Commit after each working step with its number, for example S042.
+
+## Code rules
+- TypeScript, Vite, Vitest, one canvas of 960 x 540, landscape. No game engine.
+- src/combat has no drawing, no sound and no timers. It is step(state, choice, random).
+- All numbers live in src/data/balance.ts. All content lives in src/data.
+- Never use Math.random in combat. Use the seeded generator.
+- Missing pictures become rectangles. Missing sounds are silent and logged.
+- Touch, mouse and keyboard must always work. Buttons are at least 48 pixels tall.
+
+## Design rules
+- One hero opens, the other breaks. Everything supports this rule.
+- The enemy's next plan is always visible and always true.
+- Losing never costs XP, coins or items.
+- Flat side view with one ground line. No 3D.
+- No button says Command. The word Stay appears once in the whole game.
+
+## Words
+- Simple words that everyone understands. Short sentences. Warm, sometimes funny.
+- Rose is happy and loud. Dexter is dry and cool. Viktor thinks aloud. Soraya is calm.
+- Rose and Dexter bark and meow. The meaning is written because of the spirit contract.
+- Never change names, story facts, or any word in the scenes called Rose, Dexter,
+  Without them, Two bodies and After.
+
+## Never
+- Never use names, sounds, pictures, maps or fonts from other games.
+- Never put private photos or videos in the public repository.
+- Never delete or rewrite a save format without a test that loads the old one.
+
+## Added by request: where the game ships
+- By the end there is a Windows .exe, an Android .apk and an App Store file (.ipa),
+  all made from this same web game. Do not add the wrapping tools until asked.
+- The game works offline. Use relative paths. All saving goes through src/save.
+- Keep buttons and text inside the safe area of the screen.
+
+## Added by request: art style
+- Mature, dark, hand-painted fantasy. No pixel art, no visible dots, nothing childish.
