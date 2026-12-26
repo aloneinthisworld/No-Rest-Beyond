@@ -1,12 +1,10 @@
+import { FIGHT_TEXTS } from '../data/texts';
+import { START_BOX } from './buttons';
+import { COLORS, button, fillBox, text } from './draw';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 
 export function drawTitle(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = '#0d0b0e';
-  ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-
-  ctx.fillStyle = '#d9cbb0';
-  ctx.font = '56px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('No Rest Beyond', GAME_WIDTH / 2, GAME_HEIGHT / 2);
+  fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+  text(ctx, 'No Rest Beyond', GAME_WIDTH / 2, 220, 56);
+  button(ctx, START_BOX, FIGHT_TEXTS.start, true);
 }
