@@ -1,7 +1,7 @@
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 
 export function drawTitle(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = '#2a1614';
+  ctx.fillStyle = '#0d0b0e';
   ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
   ctx.fillStyle = '#d9cbb0';
