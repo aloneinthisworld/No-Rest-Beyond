@@ -1,4 +1,5 @@
 import type { HeroId, Stats } from '../data/balance';
+import type { Bag, ItemId } from '../data/items';
 import type { SkillId } from '../data/skills';
 
 /** The two heroes of a pair. */
@@ -29,7 +30,7 @@ export interface Enemy {
   plan: Plan;
 }
 
-export type Result = 'fighting' | 'won' | 'lost';
+export type Result = 'fighting' | 'won' | 'lost' | 'fled';
 
 export interface FightState {
   result: Result;
@@ -39,12 +40,18 @@ export interface FightState {
   turn: Side;
   /** One energy bar for the pair. */
   energy: number;
+  /** One bag for the pair. */
+  bag: Bag;
   human: Hero;
   animal: Hero;
   enemy: Enemy;
 }
 
-export type Choice = { type: 'attack' } | { type: 'skill'; skill: SkillId };
+export type Choice =
+  | { type: 'attack' }
+  | { type: 'skill'; skill: SkillId }
+  | { type: 'item'; item: ItemId; target: Side }
+  | { type: 'flee' };
 
 /** What happened, in order. The screen plays these, and the fight never waits for it. */
 export type FightEvent =
@@ -57,10 +64,11 @@ export type FightEvent =
   /** A Break hit an Open enemy. Its damage event comes right after this one. */
   | { type: 'broken' }
   | { type: 'fallen'; who: Actor }
-  /** After a win a fallen friend gets up again. */
+  /** After a win or an escape a fallen friend gets up again. */
   | { type: 'standsUp'; who: Side }
   | { type: 'won' }
-  | { type: 'lost' };
+  | { type: 'lost' }
+  | { type: 'fled' };
 
 /** Gives a number from 0 up to, but not including, 1. */
 export type Random = () => number;
