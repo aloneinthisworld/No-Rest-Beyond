@@ -36,6 +36,9 @@ that part. If you cannot open them, ask. Never guess the story.
 - One hero opens, the other breaks. Everything supports this rule.
 - The enemy's next plan is always visible and always true.
 - Losing never costs XP, coins or items.
+- The game is slightly hard. Good play wins, careless play loses. Tune this only with the
+  simulator (steps 34 and 35), never by feeling alone.
+- Enemies land critical hits as often as an average hero of the same level.
 - Flat side view with one ground line. No 3D.
 - No button says Command. The word Stay appears once in the whole game.
 

@@ -44,8 +44,15 @@ export const ENEMY = {
   healthPerLevel: 30,
   damageBase: 6,
   damagePerLevel: 2,
+  /** Only for critical hits: the average AGI of the four heroes at the same level. */
+  agilityBase: 10,
+  agilityPerLevel: 1.5,
 };
 
+/**
+ * Check in step 35: at level 20 a critical big attack can do 286 damage. Dexter and Soraya
+ * have 277 health without armor, so it can fell them from full health.
+ */
 export const BOSS = { healthTimes: 3.5, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
 /** First guesses, tested in step 303. */
@@ -101,4 +108,8 @@ export function enemyHealth(level: number): number {
 
 export function enemyDamage(level: number): number {
   return ENEMY.damageBase + ENEMY.damagePerLevel * level;
+}
+
+export function enemyAgility(level: number): number {
+  return ENEMY.agilityBase + ENEMY.agilityPerLevel * (level - 1);
 }
