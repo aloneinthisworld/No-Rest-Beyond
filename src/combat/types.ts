@@ -13,8 +13,12 @@ export interface Hero {
   maxHealth: number;
 }
 
+/** Nothing means that the enemy loses its turn. */
+export type Plan = { type: 'hit' | 'bigAttack'; target: Side } | { type: 'nothing' };
+
 export interface Enemy {
   level: number;
+  boss: boolean;
   health: number;
   maxHealth: number;
   /** An Open enemy takes double damage from the next Break. */
@@ -22,7 +26,7 @@ export interface Enemy {
   /** The next hit of the enemy is multiplied by this, and then it is 1 again. */
   nextHitTimes: number;
   /** What the enemy does next. The screen shows it, so it must always be true. */
-  plan: { type: 'hit'; target: Side };
+  plan: Plan;
 }
 
 export interface FightState {
@@ -44,6 +48,9 @@ export type FightEvent =
   | { type: 'damage'; from: Actor; to: Actor; amount: number; critical: boolean }
   | { type: 'heal'; to: Side; amount: number }
   | { type: 'open' }
+  | { type: 'stopped' }
+  /** The big attack of a boss. Its damage event comes right after this one. */
+  | { type: 'bigAttack' }
   /** A Break hit an Open enemy. Its damage event comes right after this one. */
   | { type: 'broken' }
   | { type: 'fallen'; who: Actor };
