@@ -12,8 +12,11 @@ import {
   enemyAgility,
   enemyDamage,
 } from '../data/balance';
+import { ITEMS } from '../data/items';
+import type { ItemId } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { SkillId } from '../data/skills';
+import { REFUSALS } from '../data/texts';
 import type { Actor, Choice, FightEvent, FightState, Plan, Random, Side, StepResult } from './types';
 
 /** The fight while one step is being played. */
@@ -23,12 +26,32 @@ interface Play {
   random: Random;
 }
 
-/** Can the hero whose turn it is do this now? */
+/** Why the hero whose turn it is cannot do this now, or null when it is possible. */
+export function whyNot(state: FightState, choice: Choice): string | null {
+  if (state.result !== 'fighting') return REFUSALS.over;
+  switch (choice.type) {
+    case 'attack':
+      return null;
+    case 'skill': {
+      const skill = SKILLS[choice.skill];
+      if (skill.hero !== state[state.turn].id) return REFUSALS.notYours;
+      if (skill.energy > state.energy) return REFUSALS.energy(skill.energy - state.energy);
+      return null;
+    }
+    case 'item': {
+      const target = state[choice.target];
+      if (state.bag[choice.item] === 0) return REFUSALS.noneLeft;
+      if (target.health === 0) return REFUSALS.fallen;
+      if (target.health === target.maxHealth) return REFUSALS.fullHealth;
+      return null;
+    }
+    case 'flee':
+      return state.enemy.boss ? REFUSALS.nowhereToRun : null;
+  }
+}
+
 export function canChoose(state: FightState, choice: Choice): boolean {
-  if (state.result !== 'fighting') return false;
-  if (choice.type === 'attack') return true;
-  const skill = SKILLS[choice.skill];
-  return skill.hero === state[state.turn].id && skill.energy <= state.energy;
+  return whyNot(state, choice) === null;
 }
 
 /**
@@ -38,12 +61,15 @@ export function canChoose(state: FightState, choice: Choice): boolean {
  * A choice that canChoose refuses is a mistake in the screen, so it throws.
  */
 export function step(state: FightState, choice: Choice, random: Random): StepResult {
-  if (!canChoose(state, choice)) throw new Error(`Not possible now: ${JSON.stringify(choice)}`);
+  const refusal = whyNot(state, choice);
+  if (refusal !== null) throw new Error(`${JSON.stringify(choice)}: ${refusal}`);
   const play: Play = { state: structuredClone(state), events: [], random };
 
   act(play, choice);
 
-  if (play.state.enemy.health === 0) {
+  if (play.state.result === 'fled') {
+    standUp(play);
+  } else if (play.state.enemy.health === 0) {
     win(play);
   } else if (play.state.turn === 'human' && isStanding(play.state, 'animal')) {
     play.state.turn = 'animal';
@@ -59,9 +85,13 @@ function isStanding(state: FightState, side: Side): boolean {
   return state[side].health > 0;
 }
 
-function win({ state, events }: Play): void {
-  state.result = 'won';
-  events.push({ type: 'won' });
+function win(play: Play): void {
+  play.state.result = 'won';
+  play.events.push({ type: 'won' });
+  standUp(play);
+}
+
+function standUp({ state, events }: Play): void {
   for (const side of ['human', 'animal'] as const) {
     if (isStanding(state, side)) continue;
     state[side].health = STAND_UP_HEALTH;
@@ -83,6 +113,13 @@ function act(play: Play, choice: Choice): void {
       return;
     case 'skill':
       useSkill(play, choice.skill);
+      return;
+    case 'item':
+      useItem(play, choice.item, choice.target);
+      return;
+    case 'flee':
+      play.state.result = 'fled';
+      play.events.push({ type: 'fled' });
       return;
   }
 }
@@ -112,6 +149,14 @@ function useSkill(play: Play, id: SkillId): void {
       return;
     }
   }
+}
+
+function useItem({ state, events }: Play, id: ItemId, to: Side): void {
+  const target = state[to];
+  const before = target.health;
+  state.bag[id] -= 1;
+  target.health = Math.min(target.maxHealth, before + Math.round(target.maxHealth * ITEMS[id].heals));
+  events.push({ type: 'heal', to, amount: target.health - before });
 }
 
 function enemyActs(play: Play): void {

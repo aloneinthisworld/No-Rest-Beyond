@@ -31,7 +31,7 @@ export const MAX_LEVEL = 20;
 export const ENERGY = { max: 100, attack: 15, round: 10 };
 
 export const HEALTH = { base: 45, perStamina: 4, perLevel: 6 };
-/** A fallen hero has this much health after a won fight. */
+/** A fallen hero has this much health after a won fight or an escape. */
 export const STAND_UP_HEALTH = 1;
 export const ATTACK = { base: 4, perStat: 0.6 };
 export const SKILL = { base: 6, perStat: 1 };

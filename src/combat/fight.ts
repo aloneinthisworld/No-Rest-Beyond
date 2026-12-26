@@ -1,5 +1,7 @@
 import { BOSS, ENERGY, enemyHealth, heroHealth, statsAtLevel } from '../data/balance';
 import type { HeroId } from '../data/balance';
+import { EMPTY_BAG } from '../data/items';
+import type { Bag } from '../data/items';
 import type { FightState, Hero } from './types';
 
 export interface FightSetup {
@@ -8,6 +10,7 @@ export interface FightSetup {
   level: number;
   enemyLevel: number;
   boss?: boolean;
+  bag?: Bag;
 }
 
 function createHero(id: HeroId, level: number): Hero {
@@ -24,6 +27,7 @@ export function createFight(setup: FightSetup): FightState {
     round: 1,
     turn: 'human',
     energy: ENERGY.max,
+    bag: { ...(setup.bag ?? EMPTY_BAG) },
     human: createHero(setup.human, setup.level),
     animal: createHero(setup.animal, setup.level),
     enemy: {
