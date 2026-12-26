@@ -20,6 +20,7 @@ export function createFight(setup: FightSetup): FightState {
   const boss = setup.boss ?? false;
   const health = Math.round(enemyHealth(setup.enemyLevel) * (boss ? BOSS.healthTimes : 1));
   return {
+    result: 'fighting',
     round: 1,
     turn: 'human',
     energy: ENERGY.max,

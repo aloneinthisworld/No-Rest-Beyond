@@ -3,6 +3,7 @@ import {
   BREAK,
   CRITICAL,
   ENERGY,
+  STAND_UP_HEALTH,
   VARIATION,
   attackDamage,
   bestStat,
@@ -13,7 +14,7 @@ import {
 } from '../data/balance';
 import { SKILLS } from '../data/skills';
 import type { SkillId } from '../data/skills';
-import type { Actor, Choice, FightEvent, FightState, Plan, Random, StepResult } from './types';
+import type { Actor, Choice, FightEvent, FightState, Plan, Random, Side, StepResult } from './types';
 
 /** The fight while one step is being played. */
 interface Play {
@@ -24,6 +25,7 @@ interface Play {
 
 /** Can the hero whose turn it is do this now? */
 export function canChoose(state: FightState, choice: Choice): boolean {
+  if (state.result !== 'fighting') return false;
   if (choice.type === 'attack') return true;
   const skill = SKILLS[choice.skill];
   return skill.hero === state[state.turn].id && skill.energy <= state.energy;
@@ -31,7 +33,8 @@ export function canChoose(state: FightState, choice: Choice): boolean {
 
 /**
  * Plays one choice and returns a new state. The old state is never changed.
- * After the animal's choice the enemy acts too, and a new round begins.
+ * After the last hero of a round the enemy acts too, and a new round begins.
+ * A fallen hero is skipped, so state.turn is always a hero who can act.
  * A choice that canChoose refuses is a mistake in the screen, so it throws.
  */
 export function step(state: FightState, choice: Choice, random: Random): StepResult {
@@ -40,13 +43,35 @@ export function step(state: FightState, choice: Choice, random: Random): StepRes
 
   act(play, choice);
 
-  if (play.state.turn === 'human') {
+  if (play.state.enemy.health === 0) {
+    win(play);
+  } else if (play.state.turn === 'human' && isStanding(play.state, 'animal')) {
     play.state.turn = 'animal';
   } else {
     enemyActs(play);
-    endRound(play);
+    if (isStanding(play.state, 'human') || isStanding(play.state, 'animal')) endRound(play);
+    else lose(play);
   }
   return { state: play.state, events: play.events };
+}
+
+function isStanding(state: FightState, side: Side): boolean {
+  return state[side].health > 0;
+}
+
+function win({ state, events }: Play): void {
+  state.result = 'won';
+  events.push({ type: 'won' });
+  for (const side of ['human', 'animal'] as const) {
+    if (isStanding(state, side)) continue;
+    state[side].health = STAND_UP_HEALTH;
+    events.push({ type: 'standsUp', who: side });
+  }
+}
+
+function lose({ state, events }: Play): void {
+  state.result = 'lost';
+  events.push({ type: 'lost' });
 }
 
 function act(play: Play, choice: Choice): void {
@@ -107,14 +132,16 @@ function enemyActs(play: Play): void {
 function endRound({ state, random }: Play): void {
   addEnergy(state, ENERGY.round);
   state.round += 1;
-  state.turn = 'human';
+  state.turn = isStanding(state, 'human') ? 'human' : 'animal';
   state.enemy.plan = nextPlan(state, random);
 }
 
 /** Decided when a round begins, so that the player sees it before choosing. */
-function nextPlan({ enemy, round }: FightState, random: Random): Plan {
-  const big = enemy.boss && round % BOSS.bigAttackEvery === 0;
-  return { type: big ? 'bigAttack' : 'hit', target: random() < 0.5 ? 'human' : 'animal' };
+function nextPlan(state: FightState, random: Random): Plan {
+  const big = state.enemy.boss && state.round % BOSS.bigAttackEvery === 0;
+  let target: Side = random() < 0.5 ? 'human' : 'animal';
+  if (!isStanding(state, target)) target = target === 'human' ? 'animal' : 'human';
+  return { type: big ? 'bigAttack' : 'hit', target };
 }
 
 /** One hit: variation, then a possible critical, then rounding to a whole number. */
