@@ -1,13 +1,99 @@
-export const ENERGY = {
-  max: 100,
-  attack: 15,
-  round: 10,
+// Every number of the power system lives here. The names say what they do, so that a
+// number can be changed without reading the fight code.
+
+export type HeroId = 'viktor' | 'rose' | 'dexter' | 'soraya';
+
+export interface Stats {
+  str: number;
+  stm: number;
+  agi: number;
+  int: number;
+}
+
+/** Stats at level 1. */
+export const HERO_STATS: Record<HeroId, Stats> = {
+  rose: { str: 12, stm: 10, agi: 9, int: 9 },
+  viktor: { str: 9, stm: 12, agi: 9, int: 10 },
+  dexter: { str: 9, stm: 9, agi: 12, int: 10 },
+  soraya: { str: 9, stm: 9, agi: 10, int: 12 },
 };
 
-/** Simple stand-ins for a level 1 fight. Step 19 replaces them with the real formulas. */
-export const STAND_IN = {
-  heroHealth: 91,
-  heroAttack: 11,
-  enemyHealth: 85,
-  enemyDamage: 8,
+/** What each new level adds: 2 to the hero's two best stats and 1 to the others. */
+export const STATS_PER_LEVEL: Record<HeroId, Stats> = {
+  rose: { str: 2, stm: 2, agi: 1, int: 1 },
+  viktor: { str: 1, stm: 2, agi: 1, int: 2 },
+  dexter: { str: 1, stm: 1, agi: 2, int: 2 },
+  soraya: { str: 1, stm: 1, agi: 2, int: 2 },
 };
+
+export const MAX_LEVEL = 20;
+
+export const ENERGY = { max: 100, attack: 15, round: 10 };
+
+export const HEALTH = { base: 45, perStamina: 4, perLevel: 6 };
+export const ATTACK = { base: 4, perStat: 0.6 };
+export const SKILL = { base: 6, perStat: 1 };
+export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
+
+/** Damage goes up or down by at most this share. */
+export const VARIATION = 0.15;
+export const CRITICAL = { base: 0.03, perAgility: 0.004, times: 1.5 };
+
+export const ENEMY = {
+  healthBase: 55,
+  healthPerLevel: 30,
+  damageBase: 6,
+  damagePerLevel: 2,
+};
+
+export const BOSS = { healthTimes: 3.5, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
+
+/** First guesses, tested in step 303. */
+export const BOSS_FOR_FOUR = { bossHealthTimes: 2, actionsPerRound: 2 };
+export const GROUP_MEMBER = { healthTimes: 0.6, damageTimes: 0.6 };
+
+/** XP to the next level is perLevel x L x (levelPlus + L). */
+export const XP = { perEnemyLevel: 100, perLevel: 100, levelPlus: 8 };
+export const COPPER = { base: 5, perEnemyLevel: 3 };
+
+export function statsAtLevel(hero: HeroId, level: number): Stats {
+  const base = HERO_STATS[hero];
+  const gain = STATS_PER_LEVEL[hero];
+  const levels = level - 1;
+  return {
+    str: base.str + gain.str * levels,
+    stm: base.stm + gain.stm * levels,
+    agi: base.agi + gain.agi * levels,
+    int: base.int + gain.int * levels,
+  };
+}
+
+export function bestStat(stats: Stats): number {
+  return Math.max(stats.str, stats.stm, stats.agi, stats.int);
+}
+
+export function heroHealth(stamina: number, level: number, armor = 0): number {
+  return HEALTH.base + HEALTH.perStamina * stamina + HEALTH.perLevel * level + armor;
+}
+
+// Damage before variation and critical hits. The fight rounds it once, at the very end.
+
+export function attackDamage(stat: number, weapon = 0): number {
+  return ATTACK.base + ATTACK.perStat * stat + weapon;
+}
+
+export function skillDamage(stat: number, weapon = 0): number {
+  return SKILL.base + SKILL.perStat * stat + weapon;
+}
+
+export function breakDamage(stat: number, weapon = 0): number {
+  return BREAK.base + BREAK.perStat * stat + weapon;
+}
+
+export function enemyHealth(level: number): number {
+  return ENEMY.healthBase + ENEMY.healthPerLevel * level;
+}
+
+export function enemyDamage(level: number): number {
+  return ENEMY.damageBase + ENEMY.damagePerLevel * level;
+}

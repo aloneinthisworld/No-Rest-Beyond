@@ -1,4 +1,4 @@
-import { ENERGY, STAND_IN } from '../data/balance';
+import { ENERGY, attackDamage, bestStat, enemyDamage } from '../data/balance';
 import type { Actor, Choice, FightEvent, FightState, Random, StepResult } from './types';
 
 /**
@@ -23,7 +23,7 @@ export function step(state: FightState, choice: Choice, random: Random): StepRes
 function act(state: FightState, choice: Choice, events: FightEvent[]): void {
   switch (choice.type) {
     case 'attack':
-      hit(state, state.turn, 'enemy', STAND_IN.heroAttack, events);
+      hit(state, state.turn, 'enemy', attackDamage(bestStat(state[state.turn].stats)), events);
       addEnergy(state, ENERGY.attack);
       return;
     case 'skill':
@@ -32,7 +32,7 @@ function act(state: FightState, choice: Choice, events: FightEvent[]): void {
 }
 
 function enemyActs(state: FightState, events: FightEvent[]): void {
-  hit(state, 'enemy', state.enemy.plan.target, STAND_IN.enemyDamage, events);
+  hit(state, 'enemy', state.enemy.plan.target, enemyDamage(state.enemy.level), events);
 }
 
 function endRound(state: FightState, random: Random): void {
@@ -42,7 +42,8 @@ function endRound(state: FightState, random: Random): void {
   state.turn = 'human';
 }
 
-function hit(state: FightState, from: Actor, to: Actor, amount: number, events: FightEvent[]): void {
+function hit(state: FightState, from: Actor, to: Actor, damage: number, events: FightEvent[]): void {
+  const amount = Math.round(damage);
   const target = state[to];
   const wasStanding = target.health > 0;
   target.health = Math.max(0, target.health - amount);
