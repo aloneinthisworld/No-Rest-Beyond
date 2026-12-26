@@ -21,12 +21,12 @@ function damages(events: FightEvent[]) {
   return events.flatMap((e) => (e.type === 'damage' ? [e] : []));
 }
 
-/** Plays ten rounds of Attack and returns everything that happened. */
+/** Plays a whole fight with Attack and returns everything that happened. */
 function playFight(seed: number) {
   const random = seededRandom(seed);
   let state = newFight();
   const events: FightEvent[] = [];
-  for (let turn = 0; turn < 20; turn++) {
+  while (state.result === 'fighting') {
     const result = step(state, ATTACK, random);
     state = result.state;
     events.push(...result.events);

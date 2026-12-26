@@ -29,7 +29,10 @@ export interface Enemy {
   plan: Plan;
 }
 
+export type Result = 'fighting' | 'won' | 'lost';
+
 export interface FightState {
+  result: Result;
   /** The round being played, starting at 1. */
   round: number;
   /** The hero who chooses now. The enemy acts by itself at the end of a round. */
@@ -53,7 +56,11 @@ export type FightEvent =
   | { type: 'bigAttack' }
   /** A Break hit an Open enemy. Its damage event comes right after this one. */
   | { type: 'broken' }
-  | { type: 'fallen'; who: Actor };
+  | { type: 'fallen'; who: Actor }
+  /** After a win a fallen friend gets up again. */
+  | { type: 'standsUp'; who: Side }
+  | { type: 'won' }
+  | { type: 'lost' };
 
 /** Gives a number from 0 up to, but not including, 1. */
 export type Random = () => number;

@@ -11,9 +11,15 @@ const BONE_BREAKER: Choice = { type: 'skill', skill: 'boneBreaker' };
 /** Always the middle: no damage variation and no critical hit. */
 const middle = () => 0.5;
 
-function bossFight(): FightState {
-  return createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1, boss: true });
+/** The heroes get a lot of health here, so that nobody falls in a long test. */
+function sturdyFight(boss: boolean): FightState {
+  const fight = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1, boss });
+  fight.human.health = 1000;
+  fight.animal.health = 1000;
+  return fight;
 }
+
+const bossFight = () => sturdyFight(true);
 
 /** Plays the choices in order and collects what happened. */
 function play(start: FightState, ...choices: Choice[]) {
@@ -66,7 +72,8 @@ describe('a boss', () => {
 
 describe('a normal enemy', () => {
   it('never does a big attack', () => {
-    const fight = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
+    const fight = sturdyFight(false);
+    fight.enemy.health = 1000;
     const { events } = play(fight, ...attackRounds(6));
     expect(events.some((e) => e.type === 'bigAttack')).toBe(false);
   });
@@ -105,7 +112,6 @@ describe('Stop', () => {
   });
 
   it('works on a normal enemy too', () => {
-    const fight = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
-    expect(play(fight, STOP, ATTACK).hits('enemy')).toEqual([]);
+    expect(play(sturdyFight(false), STOP, ATTACK).hits('enemy')).toEqual([]);
   });
 });
