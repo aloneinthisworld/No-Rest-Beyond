@@ -1,12 +1,17 @@
 import {
+  BREAK,
   CRITICAL,
   ENERGY,
   VARIATION,
   attackDamage,
   bestStat,
+  breakDamage,
   criticalChance,
+  enemyAgility,
   enemyDamage,
 } from '../data/balance';
+import { SKILLS } from '../data/skills';
+import type { SkillId } from '../data/skills';
 import type { Actor, Choice, FightEvent, FightState, Random, StepResult } from './types';
 
 /** The fight while one step is being played. */
@@ -16,11 +21,20 @@ interface Play {
   random: Random;
 }
 
+/** Can the hero whose turn it is do this now? */
+export function canChoose(state: FightState, choice: Choice): boolean {
+  if (choice.type === 'attack') return true;
+  const skill = SKILLS[choice.skill];
+  return skill.hero === state[state.turn].id && skill.energy <= state.energy;
+}
+
 /**
  * Plays one choice and returns a new state. The old state is never changed.
  * After the animal's choice the enemy acts too, and a new round begins.
+ * A choice that canChoose refuses is a mistake in the screen, so it throws.
  */
 export function step(state: FightState, choice: Choice, random: Random): StepResult {
+  if (!canChoose(state, choice)) throw new Error(`Not possible now: ${JSON.stringify(choice)}`);
   const play: Play = { state: structuredClone(state), events: [], random };
 
   act(play, choice);
@@ -42,13 +56,37 @@ function act(play: Play, choice: Choice): void {
       addEnergy(play.state, ENERGY.attack);
       return;
     case 'skill':
-      throw new Error(`The skill ${choice.skill} is not built yet`);
+      useSkill(play, choice.skill);
+      return;
+  }
+}
+
+function useSkill(play: Play, id: SkillId): void {
+  const { state, events } = play;
+  const { enemy, turn } = state;
+  const skill = SKILLS[id];
+  state.energy -= skill.energy;
+
+  switch (skill.kind) {
+    case 'open':
+      enemy.open = true;
+      enemy.nextHitTimes = skill.nextHitTimes;
+      events.push({ type: 'open' });
+      return;
+    case 'break': {
+      const times = enemy.open ? BREAK.openTimes : 1;
+      if (enemy.open) events.push({ type: 'broken' });
+      enemy.open = false;
+      hit(play, turn, 'enemy', breakDamage(state[turn].stats[skill.stat]) * times);
+      return;
+    }
   }
 }
 
 function enemyActs(play: Play): void {
   const { enemy } = play.state;
-  hit(play, 'enemy', enemy.plan.target, enemyDamage(enemy.level));
+  hit(play, 'enemy', enemy.plan.target, enemyDamage(enemy.level) * enemy.nextHitTimes);
+  enemy.nextHitTimes = 1;
 }
 
 function endRound({ state, random }: Play): void {
@@ -62,7 +100,8 @@ function endRound({ state, random }: Play): void {
 function hit(play: Play, from: Actor, to: Actor, damage: number): void {
   const { state, events, random } = play;
   const variation = 1 + VARIATION * (random() * 2 - 1);
-  const critical = from !== 'enemy' && random() < criticalChance(state[from].stats.agi);
+  const agility = from === 'enemy' ? enemyAgility(state.enemy.level) : state[from].stats.agi;
+  const critical = random() < criticalChance(agility);
   const amount = Math.round(damage * variation * (critical ? CRITICAL.times : 1));
 
   const target = state[to];

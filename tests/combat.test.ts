@@ -71,14 +71,12 @@ describe('Open and Break', () => {
     return { amount: hit.amount, openAfter: state.enemy.open };
   }
 
-  // The Break is built in step 22. Until then these two must fail, and it.fails says so.
-  // When the Break works, it.fails turns red: change it back to it.
-  it.fails('Open doubles a Break', () => {
+  it('Open doubles a Break', () => {
     expect(breakDamage(false).amount).toBeGreaterThan(0);
     expect(breakDamage(true).amount).toBe(breakDamage(false).amount * 2);
   });
 
-  it.fails('a Break uses up Open', () => {
+  it('a Break uses up Open', () => {
     expect(breakDamage(true).openAfter).toBe(false);
   });
 });

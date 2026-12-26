@@ -28,6 +28,7 @@ export function createFight(setup: FightSetup): FightState {
       health,
       maxHealth: health,
       open: false,
+      nextHitTimes: 1,
       plan: { type: 'hit', target: 'human' },
     },
   };

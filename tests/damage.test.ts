@@ -3,7 +3,7 @@ import { createFight } from '../src/combat/fight';
 import { seededRandom } from '../src/combat/random';
 import { step } from '../src/combat/step';
 import type { Choice, FightEvent, FightState, Random } from '../src/combat/types';
-import { criticalChance } from '../src/data/balance';
+import { criticalChance, enemyAgility, statsAtLevel } from '../src/data/balance';
 
 const ATTACK: Choice = { type: 'attack' };
 
@@ -86,9 +86,20 @@ describe('critical hits', () => {
     expect(damages(normal.events)[0]).toMatchObject({ amount: 11, critical: false });
   });
 
-  it('the enemy has no critical hits', () => {
-    const { events } = step(newFight({ turn: 'animal' }), ATTACK, fixed(0.5, 0.5, 0.5, 0));
-    expect(damages(events)[1]).toMatchObject({ from: 'enemy', amount: 8, critical: false });
+  it('the enemy lands critical hits too, for 1.5 times the damage', () => {
+    // A level 1 enemy has a chance of 0.07. The last two rolls are for its hit.
+    const enemyHit = (roll: number) =>
+      damages(step(newFight({ turn: 'animal' }), ATTACK, fixed(0.5, 0.5, 0.5, roll)).events)[1];
+    expect(enemyHit(0.069)).toMatchObject({ from: 'enemy', amount: 12, critical: true });
+    expect(enemyHit(0.071)).toMatchObject({ from: 'enemy', amount: 8, critical: false });
+  });
+
+  it('an enemy is as likely to land one as an average hero of the same level', () => {
+    const heroes = ['viktor', 'rose', 'dexter', 'soraya'] as const;
+    for (const level of [1, 10, 20]) {
+      const total = heroes.reduce((sum, hero) => sum + statsAtLevel(hero, level).agi, 0);
+      expect(enemyAgility(level)).toBeCloseTo(total / heroes.length);
+    }
   });
 });
 
