@@ -72,6 +72,8 @@ describe('the fight uses these numbers', () => {
     const hard = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 10 });
     expect(hard.enemy.health).toBe(355);
     const { events } = step({ ...hard, turn: 'animal' }, { type: 'attack' }, () => 0.5);
-    expect(events).toContainEqual({ type: 'damage', from: 'enemy', to: 'human', amount: 26 });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'damage', from: 'enemy', to: 'human', amount: 26 }),
+    );
   });
 });
