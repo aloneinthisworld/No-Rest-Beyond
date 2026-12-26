@@ -23,6 +23,13 @@ that part. If you cannot open them, ask. Never guess the story.
 - Missing pictures become rectangles. Missing sounds are silent and logged.
 - Touch, mouse and keyboard must always work. Buttons are at least 48 pixels tall.
 
+## Asset names
+- Small letters a to z and digits only. Exactly three parts, joined by "_". Never spaces.
+- Art in public/art: type_name_state.png, like hero_rose_usual.png or
+  enemy_ashshade_idle.png. Only backgrounds (bg) are .jpg, like bg_zone03_a.jpg.
+- Sound in public/sound: group_name_number.mp3, two digits, like fight_bite_01.mp3.
+- tests/assets.test.ts fails when a file breaks this rule. Rename the file, not the rule.
+
 ## Design rules
 - One hero opens, the other breaks. Everything supports this rule.
 - The enemy's next plan is always visible and always true.
