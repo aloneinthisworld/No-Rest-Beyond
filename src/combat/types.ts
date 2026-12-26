@@ -1,10 +1,10 @@
 import type { HeroId, Stats } from '../data/balance';
+import type { SkillId } from '../data/skills';
 
 /** The two heroes of a pair. */
 export type Side = 'human' | 'animal';
 export type Actor = Side | 'enemy';
 
-export type SkillId = 'boneBreaker';
 
 export interface Hero {
   id: HeroId;
@@ -19,6 +19,8 @@ export interface Enemy {
   maxHealth: number;
   /** An Open enemy takes double damage from the next Break. */
   open: boolean;
+  /** The next hit of the enemy is multiplied by this, and then it is 1 again. */
+  nextHitTimes: number;
   /** What the enemy does next. The screen shows it, so it must always be true. */
   plan: { type: 'hit'; target: Side };
 }
@@ -42,6 +44,7 @@ export type FightEvent =
   | { type: 'damage'; from: Actor; to: Actor; amount: number; critical: boolean }
   | { type: 'heal'; to: Side; amount: number }
   | { type: 'open' }
+  /** A Break hit an Open enemy. Its damage event comes right after this one. */
   | { type: 'broken' }
   | { type: 'fallen'; who: Actor };
 
