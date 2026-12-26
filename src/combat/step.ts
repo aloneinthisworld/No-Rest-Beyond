@@ -1,4 +1,5 @@
 import {
+  BOSS,
   BREAK,
   CRITICAL,
   ENERGY,
@@ -12,7 +13,7 @@ import {
 } from '../data/balance';
 import { SKILLS } from '../data/skills';
 import type { SkillId } from '../data/skills';
-import type { Actor, Choice, FightEvent, FightState, Random, StepResult } from './types';
+import type { Actor, Choice, FightEvent, FightState, Plan, Random, StepResult } from './types';
 
 /** The fight while one step is being played. */
 interface Play {
@@ -73,6 +74,11 @@ function useSkill(play: Play, id: SkillId): void {
       enemy.nextHitTimes = skill.nextHitTimes;
       events.push({ type: 'open' });
       return;
+    case 'stop':
+      enemy.plan = { type: 'nothing' };
+      enemy.open = true;
+      events.push({ type: 'stopped' }, { type: 'open' });
+      return;
     case 'break': {
       const times = enemy.open ? BREAK.openTimes : 1;
       if (enemy.open) events.push({ type: 'broken' });
@@ -85,15 +91,30 @@ function useSkill(play: Play, id: SkillId): void {
 
 function enemyActs(play: Play): void {
   const { enemy } = play.state;
-  hit(play, 'enemy', enemy.plan.target, enemyDamage(enemy.level) * enemy.nextHitTimes);
+  const { plan } = enemy;
+  if (plan.type === 'nothing') return;
+
+  let damage = enemyDamage(enemy.level) * enemy.nextHitTimes;
+  if (enemy.boss) damage *= BOSS.damageTimes;
+  if (plan.type === 'bigAttack') {
+    damage *= BOSS.bigAttackTimes;
+    play.events.push({ type: 'bigAttack' });
+  }
+  hit(play, 'enemy', plan.target, damage);
   enemy.nextHitTimes = 1;
 }
 
 function endRound({ state, random }: Play): void {
   addEnergy(state, ENERGY.round);
-  state.enemy.plan = { type: 'hit', target: random() < 0.5 ? 'human' : 'animal' };
   state.round += 1;
   state.turn = 'human';
+  state.enemy.plan = nextPlan(state, random);
+}
+
+/** Decided when a round begins, so that the player sees it before choosing. */
+function nextPlan({ enemy, round }: FightState, random: Random): Plan {
+  const big = enemy.boss && round % BOSS.bigAttackEvery === 0;
+  return { type: big ? 'bigAttack' : 'hit', target: random() < 0.5 ? 'human' : 'animal' };
 }
 
 /** One hit: variation, then a possible critical, then rounding to a whole number. */

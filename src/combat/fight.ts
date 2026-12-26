@@ -1,4 +1,4 @@
-import { ENERGY, enemyHealth, heroHealth, statsAtLevel } from '../data/balance';
+import { BOSS, ENERGY, enemyHealth, heroHealth, statsAtLevel } from '../data/balance';
 import type { HeroId } from '../data/balance';
 import type { FightState, Hero } from './types';
 
@@ -7,6 +7,7 @@ export interface FightSetup {
   animal: HeroId;
   level: number;
   enemyLevel: number;
+  boss?: boolean;
 }
 
 function createHero(id: HeroId, level: number): Hero {
@@ -16,7 +17,8 @@ function createHero(id: HeroId, level: number): Hero {
 }
 
 export function createFight(setup: FightSetup): FightState {
-  const health = enemyHealth(setup.enemyLevel);
+  const boss = setup.boss ?? false;
+  const health = Math.round(enemyHealth(setup.enemyLevel) * (boss ? BOSS.healthTimes : 1));
   return {
     round: 1,
     turn: 'human',
@@ -25,6 +27,7 @@ export function createFight(setup: FightSetup): FightState {
     animal: createHero(setup.animal, setup.level),
     enemy: {
       level: setup.enemyLevel,
+      boss,
       health,
       maxHealth: health,
       open: false,
