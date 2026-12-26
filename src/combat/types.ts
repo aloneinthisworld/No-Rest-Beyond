@@ -1,17 +1,20 @@
+import type { HeroId, Stats } from '../data/balance';
+
 /** The two heroes of a pair. */
 export type Side = 'human' | 'animal';
 export type Actor = Side | 'enemy';
 
-export type HeroId = 'viktor' | 'rose';
 export type SkillId = 'boneBreaker';
 
 export interface Hero {
   id: HeroId;
+  stats: Stats;
   health: number;
   maxHealth: number;
 }
 
 export interface Enemy {
+  level: number;
   health: number;
   maxHealth: number;
   /** An Open enemy takes double damage from the next Break. */
