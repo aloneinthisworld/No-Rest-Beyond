@@ -39,7 +39,7 @@ export type Choice = { type: 'attack' } | { type: 'skill'; skill: SkillId };
 
 /** What happened, in order. The screen plays these, and the fight never waits for it. */
 export type FightEvent =
-  | { type: 'damage'; from: Actor; to: Actor; amount: number }
+  | { type: 'damage'; from: Actor; to: Actor; amount: number; critical: boolean }
   | { type: 'heal'; to: Side; amount: number }
   | { type: 'open' }
   | { type: 'broken' }

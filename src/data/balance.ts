@@ -90,6 +90,11 @@ export function breakDamage(stat: number, weapon = 0): number {
   return BREAK.base + BREAK.perStat * stat + weapon;
 }
 
+/** The chance of a critical hit, from 0 to 1. */
+export function criticalChance(agility: number): number {
+  return CRITICAL.base + CRITICAL.perAgility * agility;
+}
+
 export function enemyHealth(level: number): number {
   return ENEMY.healthBase + ENEMY.healthPerLevel * level;
 }
