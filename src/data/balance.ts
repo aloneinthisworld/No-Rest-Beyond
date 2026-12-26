@@ -50,8 +50,8 @@ export const ENEMY = {
 };
 
 /**
- * Check in step 35: at level 20 a critical big attack can do 286 damage. Dexter and Soraya
- * have 277 health without armor, so it can fell them from full health.
+ * Intended: at level 20 a critical big attack can do 286 damage. Dexter and Soraya have
+ * 277 health without armor, so pure bad luck can fell them from full health. Do not fix it.
  */
 export const BOSS = { healthTimes: 3.5, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
