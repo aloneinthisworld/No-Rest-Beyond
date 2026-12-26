@@ -14,6 +14,8 @@ that part. If you cannot open them, ask. Never guess the story.
 5. End with: what changed, how I check it on my phone, what could go wrong.
 6. If something needs more than thirty minutes, stop and offer a smaller version.
 7. Commit after each working step with its number, for example S042.
+8. When a step is done, add its number to docs/done.txt. Numbers only, never step names.
+   npm run progress shows what is done and what is next.
 
 ## Code rules
 - TypeScript, Vite, Vitest, one canvas of 960 x 540, landscape. No game engine.
