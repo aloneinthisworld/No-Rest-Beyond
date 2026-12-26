@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.local
 .DS_Store
+
+# The plan and the story stay private.
+docs/masterplan.md
+docs/story.md

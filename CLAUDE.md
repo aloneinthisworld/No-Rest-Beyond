@@ -1,8 +1,10 @@
 # No Rest Beyond
 
 A turn-based RPG for the browser. A tribute to Rose (dog) and Dexter (cat).
-The full plan is docs/masterplan.md. It is very long: search for the heading you
-need and read only that part, never the whole file. The story is docs/story.md.
+The plan and the story are private, because this repository is public. They are in
+the Claude project's folder "No Rest Beyond": "1 Game and Rules", "2 Story", the steps
+of the week, and "7 Reference tables". Search for the heading you need and read only
+that part. If you cannot open them, ask. Never guess the story.
 
 ## How we work
 1. Do only the step I name. No extra features, no new libraries without asking.
@@ -38,6 +40,8 @@ need and read only that part, never the whole file. The story is docs/story.md.
 ## Never
 - Never use names, sounds, pictures, maps or fonts from other games.
 - Never put private photos or videos in the public repository.
+- Never put the plan or story files in the public repository, or tell the ending in
+  commits and pull requests.
 - Never delete or rewrite a save format without a test that loads the old one.
 
 ## Added by request: where the game ships
