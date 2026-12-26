@@ -9,4 +9,8 @@ export function drawTitle(ctx: CanvasRenderingContext2D): void {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('No Rest Beyond', GAME_WIDTH / 2, GAME_HEIGHT / 2);
+
+  // Temporary: shows that the link updates (step 8). Remove in the next step.
+  ctx.font = '24px Georgia, serif';
+  ctx.fillText('Updated', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 56);
 }
