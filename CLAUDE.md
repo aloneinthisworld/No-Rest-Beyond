@@ -34,7 +34,8 @@ that part. If you cannot open them, ask. Never guess the story.
 
 ## Design rules
 - One hero opens, the other breaks. Everything supports this rule.
-- The enemy's next move is a surprise. The screen never shows it, not even a big attack.
+- The enemy's next move is a surprise. The screen never shows it, not even a big attack:
+  no words, signs or arrows. Small hints without words are fine, like a snort before a charge.
   The fight state still holds the plan, and the enemy always does what the plan says.
 - Losing never costs XP, coins or items.
 - The game is slightly hard and never soft. Good play usually wins, careless play loses,

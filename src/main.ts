@@ -9,6 +9,8 @@ import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
+import { addNumbers, stillFlying } from './ui/numbers';
+import type { FlyingNumber } from './ui/numbers';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
 import { drawTitle } from './ui/title';
 
@@ -22,13 +24,21 @@ let random: Random;
 let lines: string[] = [];
 /** The open list, or null. */
 let menu: MenuId | null = null;
+/** Numbers that hop, or wait to. The fight itself never waits for them. */
+let numbers: FlyingNumber[] = [];
+let nextFrame = 0;
 
+/** Draws once, and keeps drawing only while something moves. */
 function draw(): void {
+  cancelAnimationFrame(nextFrame);
   if (!fight) {
     drawTitle(ctx);
     return;
   }
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu));
+  const now = performance.now();
+  numbers = stillFlying(numbers, now);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), numbers, now);
+  if (numbers.length > 0) nextFrame = requestAnimationFrame(draw);
 }
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has. */
@@ -56,6 +66,7 @@ function startFight(boss: boolean): void {
   });
   lines = [];
   menu = null;
+  numbers = [];
   draw();
 }
 
@@ -94,6 +105,7 @@ function choose(choice: Choice): void {
     const result = step(fight, choice, random);
     fight = result.state;
     lines = describe(result.events, fight);
+    numbers = addNumbers(numbers, result.events, performance.now());
   }
   closeMenu();
 }

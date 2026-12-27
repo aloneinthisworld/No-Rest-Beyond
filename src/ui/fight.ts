@@ -5,6 +5,8 @@ import { BUTTONS, AGAIN_BOX, buttonBox } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
+import { drawNumber } from './numbers';
+import type { FlyingNumber } from './numbers';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
 
@@ -19,12 +21,15 @@ const BODIES: Record<Side | 'enemy', Box> = {
 };
 const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
 
-/** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn. */
+/** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn.
+ *  Now is in milliseconds, for the numbers that hop. */
 export function drawFight(
   ctx: CanvasRenderingContext2D,
   state: FightState,
   lines: string[],
   menu: MenuEntry[] | null,
+  numbers: FlyingNumber[],
+  now: number,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   fillBox(ctx, { x: 0, y: GROUND, width: GAME_WIDTH, height: 3 }, COLORS.ground);
@@ -38,10 +43,19 @@ export function drawFight(
   if (state.result === 'fighting') {
     text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28, 24, COLORS.open);
     drawButtons(ctx, state);
+    drawNumbers(ctx, numbers, now);
     if (menu) drawMenu(ctx, menu);
   } else {
     text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
+    drawNumbers(ctx, numbers, now);
+  }
+}
+
+function drawNumbers(ctx: CanvasRenderingContext2D, numbers: FlyingNumber[], now: number): void {
+  for (const number of numbers) {
+    const body = BODIES[number.on];
+    drawNumber(ctx, number, { x: middleOf(body), y: body.y + body.height / 2 }, now);
   }
 }
 
