@@ -2,7 +2,7 @@ import { whyNot } from '../combat/step';
 import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
-import { BUTTONS, START_BOX, buttonBox, choiceFor } from './buttons';
+import { BUTTONS, AGAIN_BOX, buttonBox, choiceFor } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
@@ -32,8 +32,8 @@ export function drawFight(ctx: CanvasRenderingContext2D, state: FightState, line
     text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 30, 24, COLORS.open);
     drawButtons(ctx, state);
   } else {
-    text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 250, 60, COLORS.open);
-    button(ctx, START_BOX, FIGHT_TEXTS.again, true);
+    text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
+    button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
   }
 }
 

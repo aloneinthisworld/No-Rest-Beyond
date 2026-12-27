@@ -21,8 +21,12 @@ const TOP = 444;
 const GAP = 14;
 const WIDTH = (GAME_WIDTH - GAP * (BUTTONS.length + 1)) / BUTTONS.length;
 
-/** The one button in the middle: start, or fight again. */
+/** On the title screen. */
 export const START_BOX: Box = { x: 340, y: 330, width: 280, height: HEIGHT };
+
+/** After a fight, between the heroes and the enemy, away from the five buttons so that a fast
+ *  second tap does not start a new fight. */
+export const AGAIN_BOX: Box = { x: 430, y: 220, width: 220, height: HEIGHT };
 
 export function buttonBox(index: number): Box {
   return { x: GAP + index * (WIDTH + GAP), y: TOP, width: WIDTH, height: HEIGHT };

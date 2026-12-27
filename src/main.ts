@@ -3,7 +3,7 @@ import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
 import type { FightState, Random } from './combat/types';
 import { HERO_NAMES, REFUSALS } from './data/texts';
-import { BUTTONS, START_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { AGAIN_BOX, BUTTONS, START_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
@@ -77,7 +77,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (isFighting()) {
     const button = buttonAt(point);
     if (button) press(button);
-  } else if (isInside(point, START_BOX)) {
+  } else if (isInside(point, fight ? AGAIN_BOX : START_BOX)) {
     startFight();
   }
 });
