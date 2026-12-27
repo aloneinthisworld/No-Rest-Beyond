@@ -12,10 +12,10 @@ export const FEEL = {
   /** How far the screen shakes for a broken enemy and a big attack, and for how long. */
   shake: 10,
   shakeTime: 320,
-  /** The time between our hit and the enemy's answer. */
   /** At the start of a boss fight the two energy bars slide into one. First they wait a moment. */
   mergeWait: 300,
   mergeTime: 700,
+  /** The time between our hit and the enemy's answer. */
   gap: 350,
   /** How long a damage number is seen. */
   numberLife: 1100,

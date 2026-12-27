@@ -36,10 +36,12 @@ let menu: MenuId | null = null;
 let show = newShow();
 let nextFrame = 0;
 let lastFrame = 0;
+/** The heroes breathe with this. It stands still while a hit freezes the picture. */
+let breathing = 0;
 const settings = loadSettings();
 const pictures = createPictures(loadPicture, () => draw());
 
-/** Draws once, and keeps drawing only while something moves. */
+/** Draws once. In a fight it keeps drawing, because the heroes breathe. */
 function draw(): void {
   cancelAnimationFrame(nextFrame);
   if (!fight) {
@@ -49,9 +51,11 @@ function draw(): void {
   const now = performance.now();
   const speed = settings.fast ? FEEL.fastTimes : 1;
   show = isPlaying(show) ? tick(show, (now - lastFrame) * speed) : show;
+  // At most a tenth of a second, so that nobody jumps when the player comes back to the game.
+  if (show.frozen === 0) breathing += Math.min(now - lastFrame, 100);
   lastFrame = now;
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures);
-  if (isPlaying(show)) nextFrame = requestAnimationFrame(draw);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures, breathing);
+  nextFrame = requestAnimationFrame(draw);
 }
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has. */

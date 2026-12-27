@@ -4,6 +4,8 @@ import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
+import { STILL, breathAt } from './breath';
+import type { Breath } from './breath';
 import { BUTTONS, AGAIN_BOX, BACK_BOX, SPEED_BOX, buttonBox } from './buttons';
 import { describeLoss } from './describe';
 import { COLORS, bar, button, fillBox, text } from './draw';
@@ -52,6 +54,8 @@ export function drawFight(
   show: Show,
   settings: Settings,
   pictures: Pictures = () => null,
+  /** Milliseconds, for the breathing. */
+  time = 0,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   const state = shownState(show, fight);
@@ -61,8 +65,8 @@ export function drawFight(
   ctx.save();
   ctx.translate(shake.x, shake.y);
   fillBox(ctx, { x: -FEEL.shake, y: GROUND, width: GAME_WIDTH + 2 * FEEL.shake, height: 3 }, COLORS.ground);
-  drawHero(ctx, state, 'human', show, pictures);
-  drawHero(ctx, state, 'animal', show, pictures);
+  drawHero(ctx, state, 'human', show, pictures, time);
+  drawHero(ctx, state, 'animal', show, pictures, time);
   drawEnemy(ctx, state, show, pictures);
   if (isSnorting(state) && !isWaiting(show)) PUFFS.forEach((puff) => fillBox(ctx, puff, COLORS.breath));
   ctx.restore();
@@ -139,13 +143,20 @@ function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
   });
 }
 
-function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side, show: Show, pictures: Pictures): void {
+function drawHero(
+  ctx: CanvasRenderingContext2D,
+  state: FightState,
+  side: Side,
+  show: Show,
+  pictures: Pictures,
+  time: number,
+): void {
   const hero: Hero = state[side];
   const { push, flash } = looksOf(show, side);
   const picture = pictures(`hero_${hero.id}_usual`);
   const place = placeOf(BODIES[side], picture);
   const body = pushed(place, push);
-  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], flash);
+  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], flash, hero.health > 0 ? breathAt(hero.id, time) : STILL);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
   drawName(ctx, place, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
 }
@@ -178,12 +189,16 @@ function drawBody(
   health: number,
   color: string,
   flash: boolean,
+  { stretch, lean }: Breath = STILL,
 ): void {
   if (picture) {
     ctx.save();
     if (health === 0) ctx.globalAlpha = FALLEN_ALPHA;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(flash ? picture.white : picture.image, body.x, body.y, body.width, body.height);
+    // Everything is measured from the feet, so the feet never move.
+    ctx.translate(middleOf(body), GROUND);
+    ctx.transform(1, 0, lean, stretch, 0, 0);
+    ctx.drawImage(flash ? picture.white : picture.image, -body.width / 2, -body.height, body.width, body.height);
     ctx.restore();
     return;
   }

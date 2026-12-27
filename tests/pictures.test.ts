@@ -21,8 +21,10 @@ function drawn(pictures?: Pictures): [string, ...unknown[]][] {
 const picture = { image: 'the picture', white: 'all white', width: 300, height: 400 } as unknown as Picture;
 
 it('Rose stands in the fight, 200 tall, with her feet on the ground line', () => {
-  const images = drawn((name) => (name === 'hero_rose_usual' ? picture : null)).filter(([call]) => call === 'drawImage');
-  expect(images).toEqual([['drawImage', 'the picture', 330 - 75, 384 - 200, 150, 200]]);
+  const log = drawn((name) => (name === 'hero_rose_usual' ? picture : null));
+  const images = log.filter(([call]) => call === 'drawImage');
+  expect(log).toContainEqual(['translate', 330, 384]);
+  expect(images).toEqual([['drawImage', 'the picture', -75, -200, 150, 200]]);
 });
 
 it('a missing picture becomes the rectangle, for every fighter', () => {
