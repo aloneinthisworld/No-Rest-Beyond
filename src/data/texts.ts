@@ -20,6 +20,7 @@ export const REFUSALS = {
 };
 
 export const TITLE_TEXTS = {
+  pair: (human: string, animal: string) => `${human} and ${animal}`,
   shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
 };
 
@@ -51,4 +52,5 @@ export const FIGHT_TEXTS = {
   start: 'Fight',
   startBoss: 'Boss fight',
   again: 'Fight again',
+  back: 'Back',
 };

@@ -2,7 +2,7 @@ import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
-import { BUTTONS, AGAIN_BOX, SPEED_BOX, buttonBox } from './buttons';
+import { BUTTONS, AGAIN_BOX, BACK_BOX, SPEED_BOX, buttonBox } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
@@ -60,6 +60,7 @@ export function drawFight(
   } else {
     text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
+    button(ctx, BACK_BOX, FIGHT_TEXTS.back, true);
     drawNumbers(ctx, show);
   }
 }
@@ -89,7 +90,7 @@ function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side, 
   const hero: Hero = state[side];
   const { push, flash } = looksOf(show, side);
   const body = pushed(BODIES[side], push);
-  drawBody(ctx, body, hero.health, flash ? COLORS.flash : COLORS[side]);
+  drawBody(ctx, body, hero.health, flash ? COLORS.flash : COLORS[hero.id]);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
   drawName(ctx, BODIES[side], HERO_NAMES[hero.id], hero.health, hero.maxHealth);
 }
