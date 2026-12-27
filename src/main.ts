@@ -3,10 +3,11 @@ import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
 import type { FightState, Random } from './combat/types';
 import { HERO_NAMES, REFUSALS } from './data/texts';
-import { AGAIN_BOX, BUTTONS, START_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { AGAIN_BOX, BUTTONS, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
+import { isPulsing } from './ui/plan';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
 import { drawTitle } from './ui/title';
 
@@ -18,10 +19,17 @@ const ctx = canvas.getContext('2d')!;
 let fight: FightState | null = null;
 let random: Random;
 let lines: string[] = [];
+let nextFrame = 0;
 
+/** Draws once, and keeps drawing only while something moves. */
 function draw(): void {
-  if (fight) drawFight(ctx, fight, lines);
-  else drawTitle(ctx);
+  cancelAnimationFrame(nextFrame);
+  if (!fight) {
+    drawTitle(ctx);
+    return;
+  }
+  drawFight(ctx, fight, lines, performance.now());
+  if (isPulsing(fight)) nextFrame = requestAnimationFrame(draw);
 }
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has. */
@@ -36,7 +44,7 @@ function resize(): void {
   draw();
 }
 
-function startFight(): void {
+function startFight(boss: boolean): void {
   random = seededRandom(Date.now());
   // A test fight until real enemies arrive.
   fight = createFight({
@@ -44,6 +52,7 @@ function startFight(): void {
     animal: 'rose',
     level: 1,
     enemyLevel: 1,
+    boss,
     bag: { honeyBread: 2 },
   });
   lines = [];
@@ -77,20 +86,30 @@ canvas.addEventListener('pointerdown', (event) => {
   if (isFighting()) {
     const button = buttonAt(point);
     if (button) press(button);
-  } else if (isInside(point, fight ? AGAIN_BOX : START_BOX)) {
-    startFight();
+  } else if (fight) {
+    if (isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
+  } else if (isInside(point, START_BOX)) {
+    startFight(false);
+  } else if (isInside(point, START_BOSS_BOX)) {
+    startFight(true);
   }
 });
 
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
+  // The place of the key, not its letter, so that every keyboard language works.
+  const number = Number(/^(?:Digit|Numpad)([1-5])$/.exec(event.code)?.[1] ?? 0);
+  const enter = event.code === 'Enter' || event.code === 'Space';
+  if (enter) event.preventDefault();
+
   if (isFighting()) {
-    // The place of the key, not its letter, so that every keyboard language works.
-    const number = /^(?:Digit|Numpad)([1-5])$/.exec(event.code)?.[1];
-    if (number) press(BUTTONS[Number(number) - 1].id);
-  } else if (event.code === 'Enter' || event.code === 'Space') {
-    event.preventDefault();
-    startFight();
+    if (number > 0) press(BUTTONS[number - 1].id);
+  } else if (fight) {
+    if (enter) startFight(fight.enemy.boss);
+  } else if (enter || number === 1) {
+    startFight(false);
+  } else if (number === 2) {
+    startFight(true);
   }
 });
 

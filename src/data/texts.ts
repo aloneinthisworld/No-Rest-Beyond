@@ -37,6 +37,11 @@ export const FIGHT_TEXTS = {
   won: 'You won',
   lost: 'You lost',
   fled: 'You got away',
+  planHit: (hero: string) => `Hit ${hero}`,
+  planBig: (hero: string) => `BIG HIT ${hero}`,
+  planNothing: 'Loses its turn',
+  boss: 'Boss',
   start: 'Fight',
+  startBoss: 'Boss fight',
   again: 'Fight again',
 };

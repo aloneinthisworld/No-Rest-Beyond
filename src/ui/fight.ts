@@ -4,6 +4,7 @@ import { ENERGY } from '../data/balance';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { BUTTONS, AGAIN_BOX, buttonBox, choiceFor } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
+import { drawAim, drawPlan } from './plan';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
 
@@ -18,7 +19,13 @@ const BODIES: Record<Side | 'enemy', Box> = {
 };
 const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
 
-export function drawFight(ctx: CanvasRenderingContext2D, state: FightState, lines: string[]): void {
+/** Time is in milliseconds, for things that move. */
+export function drawFight(
+  ctx: CanvasRenderingContext2D,
+  state: FightState,
+  lines: string[],
+  time: number,
+): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   fillBox(ctx, { x: 0, y: GROUND, width: GAME_WIDTH, height: 3 }, COLORS.ground);
 
@@ -26,15 +33,28 @@ export function drawFight(ctx: CanvasRenderingContext2D, state: FightState, line
   drawHero(ctx, state, 'animal');
   drawEnemy(ctx, state);
   bar(ctx, ENERGY_BOX, state.energy, ENERGY.max, COLORS.energy);
-  lines.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 66 + index * 30, 21));
+  lines.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
 
   if (state.result === 'fighting') {
-    text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 30, 24, COLORS.open);
+    text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28, 24, COLORS.open);
+    drawEnemyPlan(ctx, state, time);
     drawButtons(ctx, state);
   } else {
     text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
   }
+}
+
+function drawEnemyPlan(ctx: CanvasRenderingContext2D, state: FightState, time: number): void {
+  const { plan } = state.enemy;
+  drawPlan(ctx, state, middleOf(BODIES.enemy), BODIES.enemy.y - 88, time);
+  if (plan.type === 'nothing') return;
+  const target = BODIES[plan.target];
+  drawAim(ctx, middleOf(target), target.y - 72, plan.type === 'bigAttack');
+}
+
+function middleOf(body: Box): number {
+  return body.x + body.width / 2;
 }
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
@@ -59,9 +79,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState): void {
   drawBody(ctx, body, enemy.health, COLORS.enemy);
   if (enemy.open && enemy.health > 0) {
     outline(ctx, body);
-    text(ctx, FIGHT_TEXTS.open, body.x + body.width / 2, body.y + body.height / 2, 34, COLORS.open);
+    text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, COLORS.open);
   }
-  drawName(ctx, body, FIGHT_TEXTS.enemy, enemy.health, enemy.maxHealth);
+  drawName(ctx, body, enemy.boss ? FIGHT_TEXTS.boss : FIGHT_TEXTS.enemy, enemy.health, enemy.maxHealth);
 }
 
 function drawBody(ctx: CanvasRenderingContext2D, body: Box, health: number, color: string): void {
@@ -76,7 +96,7 @@ function outline(ctx: CanvasRenderingContext2D, body: Box): void {
 }
 
 function drawName(ctx: CanvasRenderingContext2D, body: Box, name: string, health: number, max: number): void {
-  const middle = body.x + body.width / 2;
+  const middle = middleOf(body);
   const width = Math.max(130, body.width);
   text(ctx, name, middle, body.y - 48, 21);
   bar(ctx, { x: middle - width / 2, y: body.y - 34, width, height: 20 }, health, max, COLORS.health);
