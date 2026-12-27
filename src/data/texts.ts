@@ -19,6 +19,11 @@ export const REFUSALS = {
   nothingThere: (hero: string, button: string) => `${hero} has nothing under ${button} yet.`,
 };
 
+export const MENU_TEXTS = {
+  cost: (energy: number) => `${energy} energy`,
+  missing: (missing: number) => `Needs ${missing} more`,
+};
+
 export const FIGHT_TEXTS = {
   turn: (hero: string) => `${hero}'s turn`,
   enemy: 'Enemy',

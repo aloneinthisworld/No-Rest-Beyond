@@ -1,9 +1,10 @@
-import { whyNot } from '../combat/step';
 import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
-import { BUTTONS, AGAIN_BOX, buttonBox, choiceFor } from './buttons';
+import { BUTTONS, AGAIN_BOX, buttonBox } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
+import { drawMenu, isButtonUsable } from './menu';
+import type { MenuEntry } from './menu';
 import { drawAim, drawPlan } from './plan';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
@@ -19,11 +20,12 @@ const BODIES: Record<Side | 'enemy', Box> = {
 };
 const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
 
-/** Time is in milliseconds, for things that move. */
+/** Time is in milliseconds, for things that move. The menu is the open list, or null. */
 export function drawFight(
   ctx: CanvasRenderingContext2D,
   state: FightState,
   lines: string[],
+  menu: MenuEntry[] | null,
   time: number,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
@@ -39,6 +41,7 @@ export function drawFight(
     text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28, 24, COLORS.open);
     drawEnemyPlan(ctx, state, time);
     drawButtons(ctx, state);
+    if (menu) drawMenu(ctx, menu);
   } else {
     text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
@@ -59,9 +62,7 @@ function middleOf(body: Box): number {
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
   BUTTONS.forEach(({ id, label }, index) => {
-    const choice = choiceFor(state, id);
-    const usable = choice !== null && whyNot(state, choice) === null;
-    button(ctx, buttonBox(index), label, usable);
+    button(ctx, buttonBox(index), label, isButtonUsable(state, id));
   });
 }
 

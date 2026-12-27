@@ -30,10 +30,11 @@ export function text(
   y: number,
   size: number,
   color = COLORS.bone,
+  align: CanvasTextAlign = 'center',
 ): void {
   ctx.fillStyle = color;
   ctx.font = `${size}px Georgia, serif`;
-  ctx.textAlign = 'center';
+  ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillText(words, x, y);
 }
