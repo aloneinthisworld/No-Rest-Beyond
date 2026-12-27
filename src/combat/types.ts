@@ -1,4 +1,5 @@
 import type { HeroId, Stats } from '../data/balance';
+import type { BigAttack, EnemyId } from '../data/enemies';
 import type { Bag, ItemId } from '../data/items';
 import type { SkillId } from '../data/skills';
 
@@ -17,15 +18,22 @@ export interface Hero {
 export type Plan = { type: 'hit' | 'bigAttack'; target: Side } | { type: 'nothing' };
 
 export interface Enemy {
+  /** Null for an enemy without a name, made from the formulas. */
+  id: EnemyId | null;
+  name: string;
   level: number;
   boss: boolean;
   health: number;
   maxHealth: number;
+  damage: number;
+  bigAttack: BigAttack | null;
+  /** It snorts before a big attack. */
+  snorts: boolean;
   /** An Open enemy takes double damage from the next Break. */
   open: boolean;
   /** The next hit of the enemy is multiplied by this, and then it is 1 again. */
   nextHitTimes: number;
-  /** What the enemy does next. A surprise for the player, so the screen never shows it. */
+  /** What the enemy does next. A surprise: at most a snort hints at a big attack. */
   plan: Plan;
 }
 
@@ -60,7 +68,7 @@ export type FightEvent =
   | { type: 'energy'; amount: number }
   | { type: 'open' }
   | { type: 'stopped' }
-  /** The big attack of a boss. Its damage event comes right after this one. */
+  /** A big attack. Its damage event comes right after this one. */
   | { type: 'bigAttack' }
   /** A Break hit an Open enemy. Its damage event comes right after this one. */
   | { type: 'broken' }

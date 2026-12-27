@@ -5,6 +5,7 @@ The plan and the story are private, because this repository is public. They are 
 the Claude project's folder "No Rest Beyond": "1 Game and Rules", "2 Story", the steps
 of the week, and "7 Reference tables". Search for the heading you need and read only
 that part. If you cannot open them, ask. Never guess the story.
+Read "Name changes" and "Plan changes" in that folder too: they are newer than the steps.
 
 ## How we work
 1. Do only the step I name. No extra features, no new libraries without asking.
@@ -40,7 +41,8 @@ that part. If you cannot open them, ask. Never guess the story.
 - Losing never costs XP, coins or items.
 - The game is hard and never soft. It makes people think. Players lose, learn and then win.
   How often a careful player who is still learning that enemy should win:
-  ordinary enemies 80 to 90%, big bosses about 1 try in 5, mythical monsters about 1 try in 11.
+  ordinary enemies 80 to 90%, big bosses about 1 try in 5, mythical monsters about 1 try in 11,
+  the very last boss about 1 try in 20.
   A player who knows the answer does clearly better. Bosses are above the player's level.
   Pure bad luck can lose a fight. That is intended, so do not protect the player from it.
   Tune the numbers only with the simulator (npm run simulate), never by feeling alone, and

@@ -66,14 +66,18 @@ function resize(): void {
 
 function startFight(boss: boolean): void {
   random = seededRandom(Date.now());
-  // Test fights until real enemies arrive.
-  fight = createFight({
-    ...PAIRS[pair],
-    level: boss ? TEST_BOSS_LEVEL - BOSS_TEST.levelsBelow : 1,
-    enemyLevel: boss ? TEST_BOSS_LEVEL : 1,
-    boss,
-    bag: boss ? BOSS_TEST.bag : { honeyBread: 2, mintTea: 0 },
-  });
+  // Test fights until the world has places to meet enemies.
+  fight = createFight(
+    boss
+      ? {
+          ...PAIRS[pair],
+          level: TEST_BOSS_LEVEL - BOSS_TEST.levelsBelow,
+          enemyLevel: TEST_BOSS_LEVEL,
+          boss,
+          bag: BOSS_TEST.bag,
+        }
+      : { ...PAIRS[pair], level: 1, enemy: 'thornBoar', bag: { honeyBread: 2, mintTea: 0 } },
+  );
   lines = [];
   menu = null;
   show = newShow();

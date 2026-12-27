@@ -1,5 +1,4 @@
 import {
-  BOSS,
   BREAK,
   CRITICAL,
   ENERGY,
@@ -10,7 +9,6 @@ import {
   breakDamage,
   criticalChance,
   enemyAgility,
-  enemyDamage,
 } from '../data/balance';
 import { ITEMS } from '../data/items';
 import type { ItemId } from '../data/items';
@@ -174,10 +172,9 @@ function enemyActs(play: Play): void {
   const { plan } = enemy;
   if (plan.type === 'nothing') return;
 
-  let damage = enemyDamage(enemy.level) * enemy.nextHitTimes;
-  if (enemy.boss) damage *= BOSS.damageTimes;
+  let damage = enemy.damage * enemy.nextHitTimes;
   if (plan.type === 'bigAttack') {
-    damage *= BOSS.bigAttackTimes;
+    damage *= enemy.bigAttack?.times ?? 1;
     play.events.push({ type: 'bigAttack' });
   }
   hit(play, 'enemy', plan.target, damage);
@@ -193,7 +190,9 @@ function endRound({ state, random }: Play): void {
 
 /** Decided when a round begins, so that Stop can take it away. */
 function nextPlan(state: FightState, random: Random): Plan {
-  const big = state.enemy.boss && state.round % BOSS.bigAttackEvery === 0;
+  const when = state.enemy.bigAttack?.when;
+  let big = false;
+  if (when) big = 'every' in when ? state.round % when.every === 0 : random() < when.chance;
   let target: Side = random() < 0.5 ? 'human' : 'animal';
   if (!isStanding(state, target)) target = target === 'human' ? 'animal' : 'human';
   return { type: big ? 'bigAttack' : 'hit', target };

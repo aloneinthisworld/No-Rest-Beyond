@@ -35,14 +35,14 @@ function hungrier({ human, animal }: FightState): Side {
 
 /**
  * Opens and breaks, keeps the energy for a stop when a big attack comes, and eats below half
- * health. It counts the rounds like a player who has learned the rhythm. It never looks at the plan.
+ * health. It counts the rounds of a boss and watches for a snort. Otherwise it never looks at the plan.
  */
 export const smart: Player = (state) => think(state, true);
 
-/** Plays just as well, but does not know yet when the big attack comes. */
-export const newToBoss: Player = (state) => think(state, false);
+/** Plays just as well, but does not know the enemy yet: not the rhythm, and not what a snort means. */
+export const stillLearning: Player = (state) => think(state, false);
 
-function think(state: FightState, knowsRhythm: boolean): Choice {
+function think(state: FightState, knowsAnswer: boolean): Choice {
   const pair = [state.human.id, state.animal.id];
   const find = (kind: Skill['kind']) => {
     const id = IDS.find((skill) => SKILLS[skill].kind === kind && pair.includes(SKILLS[skill].hero))!;
@@ -52,8 +52,10 @@ function think(state: FightState, knowsRhythm: boolean): Choice {
   const stop = find('stop');
   const breaker = find('break');
   const { energy, enemy, round } = state;
-  const savesEnergy = enemy.boss && knowsRhythm;
-  const bigRound = savesEnergy && round % BOSS.bigAttackEvery === 0;
+  const savesEnergy = enemy.boss && knowsAnswer;
+  // A boss has a rhythm that a player can learn. Others snort, and a player can see that.
+  const seesSnort = knowsAnswer && enemy.snorts && enemy.plan.type === 'bigAttack';
+  const bigRound = seesSnort || (savesEnergy && round % BOSS.bigAttackEvery === 0);
   const alone = state.human.health === 0 || state.animal.health === 0;
 
   /** After spending this now, is there enough for the stop when the next big attack comes? */

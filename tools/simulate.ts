@@ -4,10 +4,11 @@ import { seededRandom } from '../src/combat/random';
 import { step } from '../src/combat/step';
 import type { FightState } from '../src/combat/types';
 import { BOSS_TEST } from '../src/data/balance';
+import { ENEMIES } from '../src/data/enemies';
 import { PAIRS } from '../src/data/pairs';
 import type { PairId } from '../src/data/pairs';
 import { HERO_NAMES } from '../src/data/texts';
-import { careless, newToBoss, smart } from './players';
+import { careless, stillLearning, smart } from './players';
 import type { Player } from './players';
 
 export interface Result {
@@ -63,7 +64,7 @@ export function report(fights: number): string {
     lines.push(`       |${players.map(() => '   wins  rounds  health ').join('|')}`);
     for (const setup of setups) {
       const results = players.map(([, player]) => cells(simulate(setup, player, fights)));
-      lines.push(`${String(setup.enemyLevel).padStart(5)}  |${results.join('|')}`);
+      lines.push(`${String(createFight(setup).enemy.level).padStart(5)}  |${results.join('|')}`);
     }
   };
 
@@ -75,8 +76,13 @@ export function report(fights: number): string {
       LEVELS.map((level) => ({ ...PAIRS[pair], level, enemyLevel: level })),
     );
     table(
+      `${names}, ${ENEMIES.thornBoar.name}, no food`,
+      [['careless', careless], ['still learning', stillLearning], ['knows the answer', smart]],
+      [{ ...PAIRS[pair], level: ENEMIES.thornBoar.level, enemy: 'thornBoar' }],
+    );
+    table(
       `${names}, bosses ${levelsBelow} levels higher, ${bag.honeyBread} honey bread and ${bag.mintTea} mint tea`,
-      [['careless', careless], ['new to the boss', newToBoss], ['knows the boss', smart]],
+      [['careless', careless], ['still learning', stillLearning], ['knows the answer', smart]],
       BOSS_LEVELS[pair].map((level) => bossSetup(pair, level)),
     );
   }
