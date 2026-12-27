@@ -22,6 +22,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
 import { isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
 import type { Show } from './show';
+import { drawFloor, drawShadow } from './shadow';
 import { drawSprite } from './sprite';
 
 const GROUND = 384;
@@ -71,7 +72,7 @@ export function drawFight(
   const shake = settings.shake ? shakeAt(show) : { x: 0, y: 0 };
   ctx.save();
   ctx.translate(shake.x, shake.y);
-  fillBox(ctx, { x: -FEEL.shake, y: GROUND, width: GAME_WIDTH + 2 * FEEL.shake, height: 3 }, COLORS.ground);
+  drawFloor(ctx, -FEEL.shake, GROUND, GAME_WIDTH + 2 * FEEL.shake);
   drawHero(ctx, state, 'human', show, pictures, time, null);
   drawHero(ctx, state, 'animal', show, pictures, time, animalMood);
   drawEnemy(ctx, state, show, pictures);
@@ -205,13 +206,16 @@ function drawBody(
   flash: boolean,
   breath: Breath = STILL,
 ): void {
+  const feet = { x: middleOf(body), y: GROUND };
   if (picture) {
     ctx.save();
     if (health === 0) ctx.globalAlpha = FALLEN_ALPHA;
-    drawSprite(ctx, flash ? picture.white : picture.image, { x: middleOf(body), y: GROUND }, body, breath);
+    drawShadow(ctx, feet, body.width);
+    drawSprite(ctx, flash ? picture.white : picture.image, feet, body, breath);
     ctx.restore();
     return;
   }
+  drawShadow(ctx, feet, body.width);
   const lying = { ...body, y: GROUND - LYING_HEIGHT, height: LYING_HEIGHT };
   fillBox(ctx, health > 0 ? body : lying, flash ? COLORS.flash : color);
 }

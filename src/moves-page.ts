@@ -9,6 +9,7 @@ import { COLORS, fillBox, text } from './ui/draw';
 import { poseAt } from './ui/moves';
 import { createPictures, loadPicture } from './ui/pictures';
 import { GAME_HEIGHT, GAME_WIDTH } from './ui/screen';
+import { drawFloor, drawShadow } from './ui/shadow';
 import { drawSprite } from './ui/sprite';
 import { openStage } from './ui/stage';
 
@@ -37,9 +38,10 @@ function draw(): void {
     const left = (index % COLUMNS) * CELL.width;
     const ground = Math.floor(index / COLUMNS) * CELL.height + 215;
     const feet = { x: left + CELL.width / 2, y: ground };
-    fillBox(ctx, { x: left + 14, y: ground, width: CELL.width - 28, height: 2 }, COLORS.ground);
+    drawFloor(ctx, left + 14, ground, CELL.width - 28);
     text(ctx, MOVE_PAGE_TEXTS.moves[id], feet.x, ground + 26, 22);
     const pose = poseAt(id, now % EVERY);
+    drawShadow(ctx, feet, size.width, pose);
     if (picture) drawSprite(ctx, picture.image, feet, size, breathAt(hero, now), pose);
     else drawSprite(ctx, colored(COLORS[hero]), feet, size, undefined, pose);
   });
