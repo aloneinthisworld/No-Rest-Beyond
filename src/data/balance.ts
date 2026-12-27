@@ -57,6 +57,12 @@ export const ENEMY = {
  */
 export const BOSS = { healthTimes: 3.5, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
+/**
+ * How a boss is measured and tested: the heroes are lower than the boss and carry this food.
+ * The food decides a lot. The boss numbers are not tuned yet, see the goals in CLAUDE.md.
+ */
+export const BOSS_TEST = { levelsBelow: 2, bag: { honeyBread: 4, mintTea: 3 } };
+
 /** First guesses, tested in step 303. */
 export const BOSS_FOR_FOUR = { bossHealthTimes: 2, actionsPerRound: 2 };
 export const GROUP_MEMBER = { healthTimes: 0.6, damageTimes: 0.6 };

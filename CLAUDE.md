@@ -38,11 +38,13 @@ that part. If you cannot open them, ask. Never guess the story.
   no words, signs or arrows. Small hints without words are fine, like a snort before a charge.
   The fight state still holds the plan, and the enemy always does what the plan says.
 - Losing never costs XP, coins or items.
-- The game is hard and never soft. It makes people think. A player may lose to a boss ten times
-  and win the eleventh, because they learned. That is what makes it exciting.
-  Against ordinary enemies good play usually wins and careless play loses.
+- The game is hard and never soft. It makes people think. Players lose, learn and then win.
+  How often a careful player who is still learning that enemy should win:
+  ordinary enemies 80 to 90%, big bosses about 1 try in 5, mythical monsters about 1 try in 11.
+  A player who knows the answer does clearly better. Bosses are above the player's level.
   Pure bad luck can lose a fight. That is intended, so do not protect the player from it.
-  Tune the numbers only with the simulator (steps 34 and 35), never by feeling alone.
+  Tune the numbers only with the simulator (npm run simulate), never by feeling alone, and
+  tune the bosses only when healing, food and gear are in the game.
 - Enemies land critical hits as often as an average hero of the same level.
 - Flat side view with one ground line. No 3D.
 - No button says Command. The word Stay appears once in the whole game.

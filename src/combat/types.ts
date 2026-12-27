@@ -56,6 +56,8 @@ export type Choice =
 export type FightEvent =
   | { type: 'damage'; from: Actor; to: Actor; amount: number; critical: boolean }
   | { type: 'heal'; to: Side; amount: number }
+  /** The pair gets energy from a drink. */
+  | { type: 'energy'; amount: number }
   | { type: 'open' }
   | { type: 'stopped' }
   /** The big attack of a boss. Its damage event comes right after this one. */

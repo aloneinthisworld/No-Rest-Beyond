@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { step } from '../src/combat/step';
-import { BUTTONS, SPEED_BOX, buttonAt, buttonBox, choiceFor } from '../src/ui/buttons';
+import { BUTTONS, SPEED_BOX, buttonAt, buttonBox, whoNeedsFood } from '../src/ui/buttons';
 import { describe as say } from '../src/ui/describe';
 import { GAME_HEIGHT, GAME_WIDTH, fitScreen, toGame } from '../src/ui/screen';
 
 const newFight = () =>
-  createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1, bag: { honeyBread: 2 } });
+  createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1, bag: { honeyBread: 2, mintTea: 0 } });
 const middle = () => 0.5;
 
 describe('the five buttons', () => {
@@ -46,12 +46,12 @@ describe('the five buttons', () => {
 });
 
 describe('what a button does', () => {
-  it('Item goes to the standing hero who needs it most', () => {
+  it('food goes to the standing hero who needs it most', () => {
     const fight = newFight();
     fight.animal.health = 50;
-    expect(choiceFor(fight, 'item')).toMatchObject({ target: 'animal' });
+    expect(whoNeedsFood(fight)).toBe('animal');
     fight.animal.health = 0;
-    expect(choiceFor(fight, 'item')).toMatchObject({ target: 'human' });
+    expect(whoNeedsFood(fight)).toBe('human');
   });
 });
 
