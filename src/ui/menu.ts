@@ -51,12 +51,13 @@ function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
     .map((id) => {
       const { name, effect, energy } = SKILLS[id];
       const missing = energy - hero.energy;
+      const choice: Choice = { type: 'skill', skill: id };
       return {
         name,
         effect,
         side: MENU_TEXTS.cost(energy),
-        choice: { type: 'skill', skill: id },
-        refusal: missing > 0 ? MENU_TEXTS.missing(missing) : null,
+        choice,
+        refusal: missing > 0 ? MENU_TEXTS.missing(missing) : whyNot(state, choice),
       };
     });
 }

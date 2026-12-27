@@ -14,7 +14,7 @@ describe('the skill menu', () => {
     expect(menuEntries(viktorsTurn(), 'spell').map((e) => e.name)).toEqual(['Slow', 'Stop']);
     expect(menuEntries(viktorsTurn(), 'skill')).toEqual([]);
     expect(menuEntries(rosesTurn(), 'skill').map((e) => e.name)).toEqual(['Bone Breaker']);
-    expect(menuEntries(rosesTurn(), 'spell')).toEqual([]);
+    expect(menuEntries(rosesTurn(), 'spell').map((e) => e.name)).toEqual(['Happy Dance']);
   });
 
   it('shows how much energy is missing, and nothing when there is enough', () => {

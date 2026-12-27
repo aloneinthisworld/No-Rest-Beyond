@@ -9,6 +9,7 @@ export type Actor = Side | 'enemy';
 
 export interface Hero {
   id: HeroId;
+  level: number;
   stats: Stats;
   health: number;
   maxHealth: number;

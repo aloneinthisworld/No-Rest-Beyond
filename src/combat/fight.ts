@@ -19,7 +19,7 @@ export type FightSetup = {
 function createHero(id: HeroId, level: number): Hero {
   const stats = statsAtLevel(id, level);
   const health = heroHealth(stats.stm, level);
-  return { id, stats, health, maxHealth: health, energy: ENERGY.max };
+  return { id, level, stats, health, maxHealth: health, energy: ENERGY.max };
 }
 
 export function createFight(setup: FightSetup): FightState {
