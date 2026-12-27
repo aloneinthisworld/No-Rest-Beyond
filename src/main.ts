@@ -3,9 +3,11 @@ import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
 import type { Choice, FightState, Random } from './combat/types';
 import { FEEL } from './data/feel';
+import { PAIRS } from './data/pairs';
+import type { PairId } from './data/pairs';
 import { HERO_NAMES, REFUSALS } from './data/texts';
 import { loadSettings, saveSettings } from './save/settings';
-import { AGAIN_BOX, BUTTONS, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
@@ -21,6 +23,7 @@ const ctx = canvas.getContext('2d')!;
 
 /** Null while the title is shown. */
 let fight: FightState | null = null;
+let pair: PairId = 'first';
 let random: Random;
 let lines: string[] = [];
 /** The open list, or null. */
@@ -35,7 +38,7 @@ const settings = loadSettings();
 function draw(): void {
   cancelAnimationFrame(nextFrame);
   if (!fight) {
-    drawTitle(ctx, settings.shake);
+    drawTitle(ctx, pair, settings.shake);
     return;
   }
   const now = performance.now();
@@ -62,8 +65,7 @@ function startFight(boss: boolean): void {
   random = seededRandom(Date.now());
   // A test fight until real enemies arrive.
   fight = createFight({
-    human: 'viktor',
-    animal: 'rose',
+    ...PAIRS[pair],
     level: 1,
     enemyLevel: 1,
     boss,
@@ -99,6 +101,16 @@ function pressRow(row: number): void {
 function toggle(setting: 'shake' | 'fast'): void {
   settings[setting] = !settings[setting];
   saveSettings(settings);
+  draw();
+}
+
+function changePair(): void {
+  pair = pair === 'first' ? 'second' : 'first';
+  draw();
+}
+
+function backToTitle(): void {
+  fight = null;
   draw();
 }
 
@@ -144,11 +156,14 @@ canvas.addEventListener('pointerdown', (event) => {
     press(buttonAt(point)!);
   } else if (fight) {
     if (isOver() && isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
+    else if (isOver() && isInside(point, BACK_BOX)) backToTitle();
     else finishAnimation();
   } else if (isInside(point, START_BOX)) {
     startFight(false);
   } else if (isInside(point, START_BOSS_BOX)) {
     startFight(true);
+  } else if (isInside(point, PAIR_BOX)) {
+    changePair();
   } else if (isInside(point, SHAKE_BOX)) {
     toggle('shake');
   }
@@ -172,12 +187,14 @@ window.addEventListener('keydown', (event) => {
     if (isOver()) startFight(fight.enemy.boss);
     else finishAnimation();
   } else if (fight) {
-    return;
+    if (isOver() && event.code === 'Escape') backToTitle();
   } else if (enter || number === 1) {
     startFight(false);
   } else if (number === 2) {
     startFight(true);
   } else if (number === 3) {
+    changePair();
+  } else if (number === 4) {
     toggle('shake');
   }
 });

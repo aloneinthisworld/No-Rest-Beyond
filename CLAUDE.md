@@ -38,8 +38,10 @@ that part. If you cannot open them, ask. Never guess the story.
   no words, signs or arrows. Small hints without words are fine, like a snort before a charge.
   The fight state still holds the plan, and the enemy always does what the plan says.
 - Losing never costs XP, coins or items.
-- The game is slightly hard and never soft. Good play usually wins, careless play loses,
-  and pure bad luck can lose a fight. That is intended, so do not protect the player from it.
+- The game is hard and never soft. It makes people think. A player may lose to a boss ten times
+  and win the eleventh, because they learned. That is what makes it exciting.
+  Against ordinary enemies good play usually wins and careless play loses.
+  Pure bad luck can lose a fight. That is intended, so do not protect the player from it.
   Tune the numbers only with the simulator (steps 34 and 35), never by feeling alone.
 - Enemies land critical hits as often as an average hero of the same level.
 - Flat side view with one ground line. No 3D.
@@ -64,6 +66,11 @@ that part. If you cannot open them, ask. Never guess the story.
   all made from this same web game. Do not add the wrapping tools until asked.
 - The game works offline. Use relative paths. All saving goes through src/save.
 - Keep buttons and text inside the safe area of the screen.
+
+## Take out before release
+Only for testing. They must not be in the final game:
+- The 1x / 2x speed button in a fight (SPEED_BOX, the setting "fast", key 6).
+- The Boss fight button on the title, and the button there that changes the pair.
 
 ## Added by request: art style
 - Mature, dark, hand-painted fantasy. No pixel art, no visible dots, nothing childish.

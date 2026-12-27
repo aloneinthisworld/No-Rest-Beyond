@@ -13,8 +13,10 @@ export const COLORS = {
   energy: '#3f74b5',
   empty: '#241d1a',
   open: '#e0b04a',
-  human: '#5b7391',
-  animal: '#b5722f',
+  viktor: '#5b7391',
+  rose: '#b5722f',
+  soraya: '#75537f',
+  dexter: '#8b9099',
   enemy: '#6d4a45',
   flash: '#ffffff',
 };
