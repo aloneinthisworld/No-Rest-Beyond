@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
-import { HERO_SIZES } from '../src/data/sizes';
+import type { HeroId } from '../src/data/balance';
+import { HERO_HEIGHTS, heroSize, keepShape } from '../src/data/sizes';
 import { drawFight } from '../src/ui/fight';
 import { createPictures } from '../src/ui/pictures';
 import type { Picture, Pictures } from '../src/ui/pictures';
@@ -25,22 +26,30 @@ it('Rose stands in the fight with her feet on the ground line', () => {
   const log = drawn((name) => (name === 'hero_rose_usual' ? picture : null));
   const images = log.filter(([call]) => call === 'drawImage');
   expect(log).toContainEqual(['translate', 330, 384]);
-  expect(images).toEqual([['drawImage', 'the picture', -97, -162, 194, 162]]);
+  expect(images).toEqual([['drawImage', 'the picture', -60.75, -162, 121.5, 162]]);
 });
 
 it('Rose reaches the belt of Viktor, and Dexter is a little smaller', () => {
-  const { viktor, rose, soraya, dexter } = HERO_SIZES;
-  expect(rose.height / viktor.height).toBeCloseTo(0.65, 2);
-  expect(dexter.height / soraya.height).toBeGreaterThan(0.5);
-  expect(dexter.height).toBeLessThan(rose.height);
+  const { viktor, rose, soraya, dexter } = HERO_HEIGHTS;
+  expect(rose / viktor).toBeCloseTo(0.65, 2);
+  expect(dexter / soraya).toBeGreaterThan(0.5);
+  expect(dexter).toBeLessThan(rose);
 });
 
-it('the humans are less wide than their animals, and nobody touches another', () => {
-  const { viktor, rose, soraya, dexter } = HERO_SIZES;
-  for (const [human, animal] of [[viktor, rose], [soraya, dexter]]) {
-    expect(human.width / animal.width).toBeGreaterThan(0.7);
-    expect(human.width / animal.width).toBeLessThan(1);
-    expect(130 + human.width / 2).toBeLessThan(330 - animal.width / 2);
+it('a taller picture becomes wider by the same share, so nobody is stretched', () => {
+  const painting = { width: 221, height: 400 };
+  expect(keepShape(400, painting)).toEqual(painting);
+  expect(keepShape(200, painting)).toEqual({ width: 110.5, height: 200 });
+  for (const hero of Object.keys(HERO_HEIGHTS) as HeroId[]) {
+    const { width, height } = heroSize(hero, painting);
+    expect(height).toBe(HERO_HEIGHTS[hero]);
+    expect(width / height).toBeCloseTo(221 / 400, 10);
+  }
+});
+
+it('nobody touches another', () => {
+  for (const [human, animal] of [['viktor', 'rose'], ['soraya', 'dexter']] as HeroId[][]) {
+    expect(130 + heroSize(human, null).width / 2).toBeLessThan(330 - heroSize(animal, null).width / 2);
   }
 });
 

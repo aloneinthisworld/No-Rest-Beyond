@@ -3,7 +3,7 @@ import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
-import { HERO_SIZES } from '../data/sizes';
+import { heroSize, keepShape } from '../data/sizes';
 import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
@@ -165,7 +165,7 @@ function drawHero(
   const wounded = mood && pictures(`hero_${hero.id}_wounded`);
   const picture = (mood?.wounded && wounded) || usual;
   const white = flash || (mood !== null && wounded !== null && isChanging(mood));
-  const place = standing(side, HERO_SIZES[hero.id]);
+  const place = standing(side, heroSize(hero.id, picture));
   const body = pushed(place, push);
   drawBody(ctx, body, picture, hero.health, COLORS[hero.id], white, hero.health > 0 ? breathAt(hero.id, time) : STILL);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
@@ -193,8 +193,7 @@ function standing(who: Actor, { width, height }: Size): Box {
 /** Enemies keep the shape of their picture. */
 function enemyPlace(picture: Picture | null): Box {
   if (!picture) return standing('enemy', ENEMY_BODY);
-  const height = ENEMY_PICTURE_HEIGHT;
-  return standing('enemy', { width: (height * picture.width) / picture.height, height });
+  return standing('enemy', keepShape(ENEMY_PICTURE_HEIGHT, picture));
 }
 
 function drawBody(
