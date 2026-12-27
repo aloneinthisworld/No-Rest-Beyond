@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import type { FightEvent, FightState } from '../src/combat/types';
 import { FEEL } from '../src/data/feel';
-import { addEvents, isPlaying, isWaiting, looksOf, newShow, shakeAt, shownState, tick } from '../src/ui/show';
+import { addEvents, isPlaying, isWaiting, looksOf, newShow, shakeAt, shownState, skip, tick } from '../src/ui/show';
 
 const fight = () => createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
 const ourHit = (amount: number, critical = false): FightEvent => ({
@@ -74,6 +74,22 @@ describe('the freeze', () => {
 
   it('ends, so the game stops drawing when nothing moves', () => {
     expect(isPlaying(tick(play([...BREAK, theirHit(4)]), 5000))).toBe(false);
+  });
+});
+
+describe('a tap during the animation', () => {
+  it("lands the enemy's answer at once, so its number is still seen", () => {
+    const show = skip(play([ourHit(11), theirHit(4)]));
+    expect(isWaiting(show)).toBe(false);
+    expect(show.landings.map((n) => [n.words, n.start])).toEqual([
+      ['11', 0],
+      ['4', 0],
+    ]);
+  });
+
+  it('ends everything when nothing is waiting any more', () => {
+    expect(isPlaying(skip(play([ourHit(11)])))).toBe(false);
+    expect(isPlaying(skip(skip(play([...BREAK, theirHit(4)]))))).toBe(false);
   });
 });
 

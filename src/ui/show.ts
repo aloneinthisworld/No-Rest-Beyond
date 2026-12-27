@@ -29,7 +29,7 @@ export function newShow(): Show {
 /** Adds the events of one choice. Before is the fight before that choice.
  *  Everything that was still waiting lands at once, so a fast player never waits. */
 export function addEvents(show: Show, events: FightEvent[], before: FightState): Show {
-  const landings = show.landings.map((l) => ({ ...l, start: Math.min(l.start, show.clock) }));
+  const landings = landNow(show);
   const health = {
     human: before.human.health,
     animal: before.animal.health,
@@ -62,6 +62,16 @@ export function addEvents(show: Show, events: FightEvent[], before: FightState):
     start += FEEL.gap;
   }
   return tick({ ...show, landings }, 0);
+}
+
+function landNow(show: Show): Landing[] {
+  return show.landings.map((l) => ({ ...l, start: Math.min(l.start, show.clock) }));
+}
+
+/** A tap during the animation. What is still waiting lands at once, so that the player always sees
+ *  the enemy's answer. When nothing waits, the animation is over. */
+export function skip(show: Show): Show {
+  return isWaiting(show) ? tick({ ...show, landings: landNow(show) }, 0) : newShow();
 }
 
 /** Moves the show forward. Each hit that lands first holds the clock still. */

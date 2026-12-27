@@ -24,6 +24,8 @@ export const START_BOX: Box = { x: 190, y: 330, width: 280, height: HEIGHT };
 export const START_BOSS_BOX: Box = { x: 490, y: 330, width: 280, height: HEIGHT };
 /** Until the settings page exists, the shake is turned on and off here. */
 export const SHAKE_BOX: Box = { x: 340, y: 436, width: 280, height: HEIGHT };
+/** During a fight, in the top right corner. */
+export const SPEED_BOX: Box = { x: 846, y: 14, width: 100, height: HEIGHT };
 
 /** After a fight, between the heroes and the enemy, away from the five buttons so that a fast
  *  second tap does not start a new fight. */

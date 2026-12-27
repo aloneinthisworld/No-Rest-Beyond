@@ -13,7 +13,7 @@ function drawn(plan: Plan): string {
     get: (_, name) => (...values: unknown[]) => log.push([name, ...values]),
     set: (_, name, value) => log.push([name, value]) > 0,
   });
-  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), true);
+  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), { shake: true, fast: false });
   return JSON.stringify(log);
 }
 

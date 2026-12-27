@@ -16,4 +16,6 @@ export const FEEL = {
   gap: 350,
   /** How long a damage number is seen. */
   numberLife: 1100,
+  /** How much faster everything plays when the player turns on the fast mode. */
+  fastTimes: 2,
 };

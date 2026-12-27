@@ -2,16 +2,17 @@ import { createFight } from './combat/fight';
 import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
 import type { Choice, FightState, Random } from './combat/types';
+import { FEEL } from './data/feel';
 import { HERO_NAMES, REFUSALS } from './data/texts';
 import { loadSettings, saveSettings } from './save/settings';
-import { AGAIN_BOX, BUTTONS, SHAKE_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { AGAIN_BOX, BUTTONS, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
-import { addEvents, isPlaying, isWaiting, newShow, tick } from './ui/show';
+import { addEvents, isPlaying, isWaiting, newShow, skip, tick } from './ui/show';
 import { drawTitle } from './ui/title';
 
 const stage = document.querySelector<HTMLDivElement>('#stage')!;
@@ -38,9 +39,10 @@ function draw(): void {
     return;
   }
   const now = performance.now();
-  show = isPlaying(show) ? tick(show, now - lastFrame) : show;
+  const speed = settings.fast ? FEEL.fastTimes : 1;
+  show = isPlaying(show) ? tick(show, (now - lastFrame) * speed) : show;
   lastFrame = now;
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings.shake);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings);
   if (isPlaying(show)) nextFrame = requestAnimationFrame(draw);
 }
 
@@ -94,9 +96,14 @@ function pressRow(row: number): void {
   if (entry?.missing === 0) choose({ type: 'skill', skill: entry.id });
 }
 
-function toggleShake(): void {
-  settings.shake = !settings.shake;
+function toggle(setting: 'shake' | 'fast'): void {
+  settings[setting] = !settings[setting];
   saveSettings(settings);
+  draw();
+}
+
+function finishAnimation(): void {
+  show = skip(show);
   draw();
 }
 
@@ -131,40 +138,47 @@ canvas.addEventListener('pointerdown', (event) => {
     const row = rowAt(point, menuEntries(fight, menu).length);
     if (row === null) closeMenu();
     else pressRow(row);
-  } else if (isFighting()) {
-    const button = buttonAt(point);
-    if (button) press(button);
+  } else if (fight && isInside(point, SPEED_BOX)) {
+    toggle('fast');
+  } else if (isFighting() && buttonAt(point)) {
+    press(buttonAt(point)!);
   } else if (fight) {
     if (isOver() && isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
+    else finishAnimation();
   } else if (isInside(point, START_BOX)) {
     startFight(false);
   } else if (isInside(point, START_BOSS_BOX)) {
     startFight(true);
   } else if (isInside(point, SHAKE_BOX)) {
-    toggleShake();
+    toggle('shake');
   }
 });
 
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
   // The place of the key, not its letter, so that every keyboard language works.
-  const number = Number(/^(?:Digit|Numpad)([1-5])$/.exec(event.code)?.[1] ?? 0);
+  const number = Number(/^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1] ?? 0);
   const enter = event.code === 'Enter' || event.code === 'Space';
   if (enter) event.preventDefault();
 
   if (menu) {
     if (event.code === 'Escape') closeMenu();
     else if (number > 0) pressRow(number - 1);
-  } else if (isFighting()) {
-    if (number > 0) press(BUTTONS[number - 1].id);
+  } else if (fight && number === 6) {
+    toggle('fast');
+  } else if (isFighting() && number > 0) {
+    press(BUTTONS[number - 1].id);
+  } else if (fight && enter) {
+    if (isOver()) startFight(fight.enemy.boss);
+    else finishAnimation();
   } else if (fight) {
-    if (isOver() && enter) startFight(fight.enemy.boss);
+    return;
   } else if (enter || number === 1) {
     startFight(false);
   } else if (number === 2) {
     startFight(true);
   } else if (number === 3) {
-    toggleShake();
+    toggle('shake');
   }
 });
 
