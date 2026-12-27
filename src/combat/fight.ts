@@ -1,17 +1,20 @@
-import { BOSS, ENERGY, enemyHealth, heroHealth, statsAtLevel } from '../data/balance';
+import { ENERGY, heroHealth, statsAtLevel } from '../data/balance';
 import type { HeroId } from '../data/balance';
+import { ENEMIES, plainEnemy } from '../data/enemies';
+import type { EnemyId } from '../data/enemies';
 import { EMPTY_BAG } from '../data/items';
 import type { Bag } from '../data/items';
 import type { FightState, Hero } from './types';
 
-export interface FightSetup {
+/** An enemy from the enemy file, or one without a name of this level. */
+export type EnemyChoice = { enemy: EnemyId } | { enemyLevel: number; boss?: boolean };
+
+export type FightSetup = {
   human: HeroId;
   animal: HeroId;
   level: number;
-  enemyLevel: number;
-  boss?: boolean;
   bag?: Bag;
-}
+} & EnemyChoice;
 
 function createHero(id: HeroId, level: number): Hero {
   const stats = statsAtLevel(id, level);
@@ -20,8 +23,10 @@ function createHero(id: HeroId, level: number): Hero {
 }
 
 export function createFight(setup: FightSetup): FightState {
-  const boss = setup.boss ?? false;
-  const health = Math.round(enemyHealth(setup.enemyLevel) * (boss ? BOSS.healthTimes : 1));
+  const id = 'enemy' in setup ? setup.enemy : null;
+  const boss = 'enemyLevel' in setup && (setup.boss ?? false);
+  const data = 'enemy' in setup ? ENEMIES[setup.enemy] : plainEnemy(setup.enemyLevel, boss);
+  const { name, level, health, damage, bigAttack, snorts } = data;
   return {
     result: 'fighting',
     round: 1,
@@ -31,10 +36,15 @@ export function createFight(setup: FightSetup): FightState {
     human: createHero(setup.human, setup.level),
     animal: createHero(setup.animal, setup.level),
     enemy: {
-      level: setup.enemyLevel,
+      id,
+      name,
+      level,
       boss,
       health,
       maxHealth: health,
+      damage,
+      bigAttack,
+      snorts,
       open: false,
       nextHitTimes: 1,
       plan: { type: 'hit', target: 'human' },

@@ -1,5 +1,6 @@
 import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
+import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { BUTTONS, AGAIN_BOX, BACK_BOX, SPEED_BOX, buttonBox } from './buttons';
@@ -24,7 +25,14 @@ const BODIES: Record<Side | 'enemy', Box> = {
 };
 const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
 
-/** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn. */
+/** The snort before a charge: two puffs of breath in front of the enemy. */
+const PUFFS: Box[] = [
+  { x: 634, y: GROUND - 78, width: 26, height: 14 },
+  { x: 612, y: GROUND - 60, width: 16, height: 10 },
+];
+
+/** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn.
+ *  Only an enemy that snorts gives a small hint, without words. */
 export function drawFight(
   ctx: CanvasRenderingContext2D,
   fight: FightState,
@@ -44,6 +52,7 @@ export function drawFight(
   drawHero(ctx, state, 'human', show);
   drawHero(ctx, state, 'animal', show);
   drawEnemy(ctx, state, show);
+  if (isSnorting(state) && !isWaiting(show)) PUFFS.forEach((puff) => fillBox(ctx, puff, COLORS.breath));
   ctx.restore();
 
   button(ctx, SPEED_BOX, FIGHT_TEXTS.speed(settings.fast ? FEEL.fastTimes : 1), true);
@@ -58,11 +67,24 @@ export function drawFight(
     drawNumbers(ctx, show);
     if (menu) drawMenu(ctx, menu);
   } else {
-    text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
+    text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 138, 56, COLORS.open);
+    const reward = rewardLine(state);
+    if (reward) text(ctx, reward, GAME_WIDTH / 2, 184, 24, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
     button(ctx, BACK_BOX, FIGHT_TEXTS.back, true);
     drawNumbers(ctx, show);
   }
+}
+
+function isSnorting({ result, enemy }: FightState): boolean {
+  return result === 'fighting' && enemy.snorts && enemy.plan.type === 'bigAttack';
+}
+
+/** What the pair gets, or null. Only a win gives something. */
+export function rewardLine({ result, enemy }: FightState): string | null {
+  if (result !== 'won' || !enemy.id) return null;
+  const { xp, copper } = ENEMIES[enemy.id];
+  return FIGHT_TEXTS.reward(xp, copper);
 }
 
 function drawNumbers(ctx: CanvasRenderingContext2D, { landings, clock }: Show): void {
@@ -104,7 +126,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show)
     outline(ctx, body);
     text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, COLORS.open);
   }
-  drawName(ctx, BODIES.enemy, enemy.boss ? FIGHT_TEXTS.boss : FIGHT_TEXTS.enemy, enemy.health, enemy.maxHealth);
+  drawName(ctx, BODIES.enemy, enemy.name, enemy.health, enemy.maxHealth);
 }
 
 function drawBody(ctx: CanvasRenderingContext2D, body: Box, health: number, color: string): void {

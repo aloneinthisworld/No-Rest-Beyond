@@ -5,6 +5,7 @@ The plan and the story are private, because this repository is public. They are 
 the Claude project's folder "No Rest Beyond": "1 Game and Rules", "2 Story", the steps
 of the week, and "7 Reference tables". Search for the heading you need and read only
 that part. If you cannot open them, ask. Never guess the story.
+Read "Name changes" and "Plan changes" in that folder too: they are newer than the steps.
 
 ## How we work
 1. Do only the step I name. No extra features, no new libraries without asking.

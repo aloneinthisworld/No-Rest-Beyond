@@ -4,7 +4,7 @@ import { seededRandom } from '../src/combat/random';
 import type { FightState } from '../src/combat/types';
 import { PAIRS } from '../src/data/pairs';
 import type { PairId } from '../src/data/pairs';
-import { careless, newToBoss, smart } from '../tools/players';
+import { careless, stillLearning, smart } from '../tools/players';
 import { bossSetup, playFight, report, simulate } from '../tools/simulate';
 
 const fight = (changes: Partial<FightState> = {}, boss = false, pair: PairId = 'first'): FightState => ({
@@ -66,14 +66,14 @@ describe('food in a boss fight', () => {
     expect(smart(low, random)).toMatchObject({ item: 'mintTea' });
   });
 
-  it('a player who is new to the boss does not see the big attack coming', () => {
-    expect(newToBoss(fight({ round: 3, energy: 100 }, true), random)).toEqual({ type: 'skill', skill: 'slow' });
+  it('a player who is still learning does not see the big attack coming', () => {
+    expect(stillLearning(fight({ round: 3, energy: 100 }, true), random)).toEqual({ type: 'skill', skill: 'slow' });
   });
 });
 
 it('knowing the rhythm of a boss helps a lot', () => {
   const wins = (player: typeof smart) => simulate(bossSetup('first', 9), player, 300).wins;
-  expect(wins(smart)).toBeGreaterThan(wins(newToBoss) + 0.3);
+  expect(wins(smart)).toBeGreaterThan(wins(stillLearning) + 0.3);
 });
 
 describe('the simulator', () => {
@@ -101,8 +101,8 @@ describe('the simulator', () => {
     expect(good.healthLeft).toBeLessThanOrEqual(1);
   });
 
-  it('prints a line for each ordinary level and each boss', () => {
+  it('prints a line for each ordinary level, the boar and each boss', () => {
     const lines = report(5).split('\n').filter((line) => /^ *\d+ +\|/.test(line));
-    expect(lines).toHaveLength(2 * 5 + 6);
+    expect(lines).toHaveLength(2 * 5 + 2 + 6);
   });
 });
