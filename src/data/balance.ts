@@ -41,7 +41,8 @@ export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
 
 /** Damage goes up or down by at most this share. */
 export const VARIATION = 0.15;
-export const CRITICAL = { base: 0.03, perAgility: 0.004, times: 1.5 };
+/** A critical hit of an enemy takes away at most this share of a hero's full health. */
+export const CRITICAL = { base: 0.03, perAgility: 0.004, times: 1.5, enemyLimit: 0.5 };
 
 export const ENEMY = {
   healthBase: 55,
@@ -53,10 +54,7 @@ export const ENEMY = {
   agilityPerLevel: 1.5,
 };
 
-/**
- * Intended: at level 20 a critical big attack can do 362 damage. Dexter and Soraya have
- * 277 health without armor, so pure bad luck can fell them from full health. Do not fix it.
- */
+/** A big attack without a critical hit can take away more than half of the health. That is intended. */
 export const BOSS = { healthTimes: 3, damageTimes: 1.9, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
 /**

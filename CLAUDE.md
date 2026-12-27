@@ -50,8 +50,8 @@ Read "Name changes" and "Plan changes" in that folder too: they are newer than t
   Pure bad luck can lose a fight. That is intended, so do not protect the player from it.
   Tune the numbers only with the simulator (npm run simulate), never by feeling alone, and
   tune the bosses only when healing, food and gear are in the game.
-- Enemies land critical hits as often as an average hero of the same level, but a hit that was
-  halved by an opener is never critical.
+- Enemies land critical hits as often as an average hero of the same level. A critical hit of an
+  enemy takes away at most half of a hero's full health, but never less than the same hit without it.
 - Flat side view with one ground line. No 3D.
 - No button says Command. The word Stay appears once in the whole game.
 
