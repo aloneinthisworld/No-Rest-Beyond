@@ -1,6 +1,4 @@
 import type { Choice, FightState, Side } from '../combat/types';
-import { SKILLS } from '../data/skills';
-import type { SkillId } from '../data/skills';
 import { GAME_WIDTH, isInside } from './screen';
 import type { Box, Point } from './screen';
 
@@ -37,8 +35,8 @@ export function buttonAt(point: Point): ButtonId | null {
   return BUTTONS.find((_, index) => isInside(point, buttonBox(index)))?.id ?? null;
 }
 
-/** What a button does now, or null when the hero has nothing under it yet. */
-export function choiceFor(state: FightState, button: ButtonId): Choice | null {
+/** What a button does at once. Skill and Spell open a list instead, see menu.ts. */
+export function choiceFor(state: FightState, button: 'attack' | 'item' | 'flee'): Choice {
   switch (button) {
     case 'attack':
       return { type: 'attack' };
@@ -46,14 +44,6 @@ export function choiceFor(state: FightState, button: ButtonId): Choice | null {
       return { type: 'flee' };
     case 'item':
       return { type: 'item', item: 'honeyBread', target: whoNeedsFood(state) };
-    case 'skill':
-    case 'spell': {
-      // Only the first one for now. The list to choose from comes in step 28.
-      const hero = state[state.turn].id;
-      const ids = Object.keys(SKILLS) as SkillId[];
-      const first = ids.find((id) => SKILLS[id].hero === hero && SKILLS[id].button === button);
-      return first ? { type: 'skill', skill: first } : null;
-    }
   }
 }
 

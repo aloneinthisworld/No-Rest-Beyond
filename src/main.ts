@@ -1,13 +1,14 @@
 import { createFight } from './combat/fight';
 import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
-import type { FightState, Random } from './combat/types';
+import type { Choice, FightState, Random } from './combat/types';
 import { HERO_NAMES, REFUSALS } from './data/texts';
 import { AGAIN_BOX, BUTTONS, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
-import { isPulsing } from './ui/plan';
+import { isMenu, menuEntries, rowAt } from './ui/menu';
+import type { MenuId } from './ui/menu';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
 import { drawTitle } from './ui/title';
 
@@ -19,17 +20,15 @@ const ctx = canvas.getContext('2d')!;
 let fight: FightState | null = null;
 let random: Random;
 let lines: string[] = [];
-let nextFrame = 0;
+/** The open list, or null. */
+let menu: MenuId | null = null;
 
-/** Draws once, and keeps drawing only while something moves. */
 function draw(): void {
-  cancelAnimationFrame(nextFrame);
   if (!fight) {
     drawTitle(ctx);
     return;
   }
-  drawFight(ctx, fight, lines, performance.now());
-  if (isPulsing(fight)) nextFrame = requestAnimationFrame(draw);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu));
 }
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has. */
@@ -56,26 +55,47 @@ function startFight(boss: boolean): void {
     bag: { honeyBread: 2 },
   });
   lines = [];
+  menu = null;
   draw();
 }
 
 function press(button: ButtonId): void {
   if (!fight) return;
-  const choice = choiceFor(fight, button);
-  if (!choice) {
+  if (!isMenu(button)) {
+    choose(choiceFor(fight, button));
+  } else if (menuEntries(fight, button).length > 0) {
+    menu = button;
+    draw();
+  } else {
     const label = BUTTONS.find(({ id }) => id === button)!.label;
     lines = [REFUSALS.nothingThere(HERO_NAMES[fight[fight.turn].id], label)];
-  } else {
-    const refusal = whyNot(fight, choice);
-    if (refusal) {
-      lines = [refusal];
-    } else {
-      const result = step(fight, choice, random);
-      fight = result.state;
-      lines = describe(result.events, fight);
-    }
+    draw();
   }
+}
+
+/** An entry that costs too much does nothing, and the list stays open. */
+function pressRow(row: number): void {
+  if (!fight || !menu) return;
+  const entry = menuEntries(fight, menu)[row];
+  if (entry?.missing === 0) choose({ type: 'skill', skill: entry.id });
+}
+
+function closeMenu(): void {
+  menu = null;
   draw();
+}
+
+function choose(choice: Choice): void {
+  if (!fight) return;
+  const refusal = whyNot(fight, choice);
+  if (refusal) {
+    lines = [refusal];
+  } else {
+    const result = step(fight, choice, random);
+    fight = result.state;
+    lines = describe(result.events, fight);
+  }
+  closeMenu();
 }
 
 const isFighting = () => fight?.result === 'fighting';
@@ -83,7 +103,11 @@ const isFighting = () => fight?.result === 'fighting';
 canvas.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   const point = toGame({ x: event.clientX, y: event.clientY }, canvas.getBoundingClientRect());
-  if (isFighting()) {
+  if (fight && menu) {
+    const row = rowAt(point, menuEntries(fight, menu).length);
+    if (row === null) closeMenu();
+    else pressRow(row);
+  } else if (isFighting()) {
     const button = buttonAt(point);
     if (button) press(button);
   } else if (fight) {
@@ -102,7 +126,10 @@ window.addEventListener('keydown', (event) => {
   const enter = event.code === 'Enter' || event.code === 'Space';
   if (enter) event.preventDefault();
 
-  if (isFighting()) {
+  if (menu) {
+    if (event.code === 'Escape') closeMenu();
+    else if (number > 0) pressRow(number - 1);
+  } else if (isFighting()) {
     if (number > 0) press(BUTTONS[number - 1].id);
   } else if (fight) {
     if (enter) startFight(fight.enemy.boss);

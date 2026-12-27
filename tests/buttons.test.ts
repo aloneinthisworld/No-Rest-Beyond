@@ -40,15 +40,6 @@ describe('the five buttons', () => {
 });
 
 describe('what a button does', () => {
-  it('Spell is Slow for Viktor, and Skill is Bone Breaker for Rose', () => {
-    const fight = newFight();
-    expect(choiceFor(fight, 'spell')).toEqual({ type: 'skill', skill: 'slow' });
-    expect(choiceFor(fight, 'skill')).toBeNull();
-    const rose = { ...fight, turn: 'animal' as const };
-    expect(choiceFor(rose, 'skill')).toEqual({ type: 'skill', skill: 'boneBreaker' });
-    expect(choiceFor(rose, 'spell')).toBeNull();
-  });
-
   it('Item goes to the standing hero who needs it most', () => {
     const fight = newFight();
     fight.animal.health = 50;

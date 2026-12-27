@@ -4,6 +4,8 @@ export type SkillId = 'slow' | 'boneBreaker' | 'stop';
 
 interface SkillBase {
   name: string;
+  /** One short sentence for the list in the fight. */
+  effect: string;
   hero: HeroId;
   energy: number;
   /** The button in the fight that holds this skill. */
@@ -31,10 +33,26 @@ export interface BreakSkill extends SkillBase {
 export type Skill = OpenSkill | StopSkill | BreakSkill;
 
 export const SKILLS: Record<SkillId, Skill> = {
-  slow: { name: 'Slow', hero: 'viktor', energy: 30, button: 'spell', kind: 'open', nextHitTimes: 0.5 },
-  stop: { name: 'Stop', hero: 'viktor', energy: 60, button: 'spell', kind: 'stop' },
+  slow: {
+    name: 'Slow',
+    effect: 'Opens the enemy and halves its next hit.',
+    hero: 'viktor',
+    energy: 30,
+    button: 'spell',
+    kind: 'open',
+    nextHitTimes: 0.5,
+  },
+  stop: {
+    name: 'Stop',
+    effect: 'Opens the enemy and takes away its turn.',
+    hero: 'viktor',
+    energy: 60,
+    button: 'spell',
+    kind: 'stop',
+  },
   boneBreaker: {
     name: 'Bone Breaker',
+    effect: 'Big damage. Double if the enemy is Open.',
     hero: 'rose',
     energy: 45,
     button: 'skill',
