@@ -8,12 +8,12 @@ export interface Size {
 /**
  * How big each hero stands in the fight, in game pixels, with the picture or without it.
  * The picture is stretched to the width. Up to a quarter wider still looks natural.
- * Rose is about two thirds as tall as Viktor, and her head is a little above his waist.
+ * Viktor's size was chosen by eye next to Rose: she reaches three fifths of his height.
  */
 export const HERO_SIZES: Record<HeroId, Size> = {
-  // His picture alone would be 110 wide.
-  viktor: { width: 138, height: 200 },
-  soraya: { width: 138, height: 190 },
+  // His picture alone would be 124 wide.
+  viktor: { width: 150, height: 225 },
+  soraya: { width: 150, height: 214 },
   rose: { width: 163, height: 136 },
   dexter: { width: 157, height: 124 },
 };

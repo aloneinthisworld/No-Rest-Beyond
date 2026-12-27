@@ -20,6 +20,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
 import { isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
 import type { Show } from './show';
+import { drawSprite } from './sprite';
 
 const GROUND = 384;
 const LYING_HEIGHT = 26;
@@ -194,16 +195,12 @@ function drawBody(
   health: number,
   color: string,
   flash: boolean,
-  { stretch, lean }: Breath = STILL,
+  breath: Breath = STILL,
 ): void {
   if (picture) {
     ctx.save();
     if (health === 0) ctx.globalAlpha = FALLEN_ALPHA;
-    ctx.imageSmoothingQuality = 'high';
-    // Everything is measured from the feet, so the feet never move.
-    ctx.translate(middleOf(body), GROUND);
-    ctx.transform(1, 0, lean, stretch, 0, 0);
-    ctx.drawImage(flash ? picture.white : picture.image, -body.width / 2, -body.height, body.width, body.height);
+    drawSprite(ctx, flash ? picture.white : picture.image, { x: middleOf(body), y: GROUND }, body, breath);
     ctx.restore();
     return;
   }
@@ -214,7 +211,8 @@ function drawBody(
 function outline(ctx: CanvasRenderingContext2D, body: Box): void {
   ctx.strokeStyle = COLORS.open;
   ctx.lineWidth = 4;
-  ctx.strokeRect(body.x - 4, body.y - 4, body.width + 8, body.height + 4);
+  // A little room at the top, so that a breath does not touch the frame.
+  ctx.strokeRect(body.x - 4, body.y - 9, body.width + 8, body.height + 9);
 }
 
 function drawName(ctx: CanvasRenderingContext2D, body: Box, name: string, health: number, max: number): void {
