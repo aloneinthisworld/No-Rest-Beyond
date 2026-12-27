@@ -6,7 +6,6 @@ import type { SkillId } from '../data/skills';
 export type Side = 'human' | 'animal';
 export type Actor = Side | 'enemy';
 
-
 export interface Hero {
   id: HeroId;
   stats: Stats;
@@ -26,7 +25,7 @@ export interface Enemy {
   open: boolean;
   /** The next hit of the enemy is multiplied by this, and then it is 1 again. */
   nextHitTimes: number;
-  /** What the enemy does next. The screen shows it, so it must always be true. */
+  /** What the enemy does next. A surprise for the player, so the screen never shows it. */
   plan: Plan;
 }
 

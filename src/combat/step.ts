@@ -181,7 +181,7 @@ function endRound({ state, random }: Play): void {
   state.enemy.plan = nextPlan(state, random);
 }
 
-/** Decided when a round begins, so that the player sees it before choosing. */
+/** Decided when a round begins, so that Stop can take it away. */
 function nextPlan(state: FightState, random: Random): Plan {
   const big = state.enemy.boss && state.round % BOSS.bigAttackEvery === 0;
   let target: Side = random() < 0.5 ? 'human' : 'animal';

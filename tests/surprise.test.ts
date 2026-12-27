@@ -12,10 +12,11 @@ function drawn(plan: Plan): string {
     get: (_, name) => (...values: unknown[]) => log.push([name, ...values]),
     set: (_, name, value) => log.push([name, value]) > 0,
   });
-  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null);
+  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, [], 0);
   return JSON.stringify(log);
 }
 
+// Small hints without words, like a snort before a charge, are allowed for enemies that have one.
 it("the screen never gives away the enemy's next move", () => {
   const hitViktor = drawn({ type: 'hit', target: 'human' });
   expect(hitViktor).toContain('Boss');
