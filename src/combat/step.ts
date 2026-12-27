@@ -2,6 +2,7 @@ import {
   BREAK,
   CRITICAL,
   ENERGY,
+  HIT_LIMIT,
   STAND_UP_HEALTH,
   VARIATION,
   attackDamage,
@@ -206,9 +207,14 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
   const variation = 1 + VARIATION * (random() * 2 - 1);
   const agility = from === 'enemy' ? enemyAgility(state.enemy.level) : state[from].stats.agi;
   const critical = random() < criticalChance(agility);
-  const amount = Math.round(damage * variation * (critical ? CRITICAL.times : 1));
-
   const target = state[to];
+  let amount = Math.round(damage * variation * (critical ? CRITICAL.times : 1));
+  if (from === 'enemy') {
+    const limit = Math.floor(target.maxHealth * HIT_LIMIT.share);
+    const breaksLimit = amount > limit && critical && random() < HIT_LIMIT.breakChance;
+    if (!breaksLimit) amount = Math.min(amount, limit);
+  }
+
   const wasStanding = target.health > 0;
   target.health = Math.max(0, target.health - amount);
   events.push({ type: 'damage', from, to, amount, critical });

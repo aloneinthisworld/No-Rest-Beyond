@@ -43,6 +43,12 @@ export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
 export const VARIATION = 0.15;
 export const CRITICAL = { base: 0.03, perAgility: 0.004, times: 1.5 };
 
+/**
+ * One attack of an enemy takes away at most this share of a hero's full health.
+ * Only a critical hit can break the limit, with this small chance.
+ */
+export const HIT_LIMIT = { share: 0.51, breakChance: 0.02 };
+
 export const ENEMY = {
   healthBase: 55,
   healthPerLevel: 30,
@@ -53,11 +59,7 @@ export const ENEMY = {
   agilityPerLevel: 1.5,
 };
 
-/**
- * Intended: at level 20 a critical big attack can do 362 damage. Dexter and Soraya have
- * 277 health without armor, so pure bad luck can fell them from full health. Do not fix it.
- */
-export const BOSS = { healthTimes: 3, damageTimes: 1.9, bigAttackEvery: 3, bigAttackTimes: 2.4 };
+export const BOSS = { healthTimes: 3, damageTimes: 2.15, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
 /**
  * How a boss is measured and tested: the heroes are lower than the boss and carry this food.
