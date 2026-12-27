@@ -54,10 +54,10 @@ export const ENEMY = {
 };
 
 /**
- * Intended: at level 20 a critical big attack can do 286 damage. Dexter and Soraya have
+ * Intended: at level 20 a critical big attack can do 362 damage. Dexter and Soraya have
  * 277 health without armor, so pure bad luck can fell them from full health. Do not fix it.
  */
-export const BOSS = { healthTimes: 4, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
+export const BOSS = { healthTimes: 3, damageTimes: 1.9, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
 /**
  * How a boss is measured and tested: the heroes are lower than the boss and carry this food.

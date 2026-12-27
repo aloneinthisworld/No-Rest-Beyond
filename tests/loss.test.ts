@@ -26,8 +26,8 @@ describe('after a lost fight', () => {
     state = step(state, ATTACK, middle).state;
     expect(state.result).toBe('lost');
     expect(describeLoss(state)).toEqual([
-      'Round 3: the big attack of the boss hit Viktor for 29.',
-      'Round 4: the boss hit Rose for 12.',
+      'Round 3: the big attack of the boss hit Viktor for 36.',
+      'Round 4: the boss hit Rose for 15.',
     ]);
   });
 
