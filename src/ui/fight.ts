@@ -1,14 +1,16 @@
 import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
+import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { BUTTONS, AGAIN_BOX, buttonBox } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
 import { drawNumber } from './numbers';
-import type { FlyingNumber } from './numbers';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
+import { isWaiting, looksOf, shakeAt, shownState } from './show';
+import type { Show } from './show';
 
 const GROUND = 384;
 const LYING_HEIGHT = 26;
@@ -21,46 +23,58 @@ const BODIES: Record<Side | 'enemy', Box> = {
 };
 const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
 
-/** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn.
- *  Now is in milliseconds, for the numbers that hop. */
+/** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn. */
 export function drawFight(
   ctx: CanvasRenderingContext2D,
-  state: FightState,
+  fight: FightState,
   lines: string[],
   menu: MenuEntry[] | null,
-  numbers: FlyingNumber[],
-  now: number,
+  show: Show,
+  shakes: boolean,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
-  fillBox(ctx, { x: 0, y: GROUND, width: GAME_WIDTH, height: 3 }, COLORS.ground);
+  const state = shownState(show, fight);
 
-  drawHero(ctx, state, 'human');
-  drawHero(ctx, state, 'animal');
-  drawEnemy(ctx, state);
+  // Only the fighters and the ground shake. Words and buttons stay where they are.
+  const shake = shakes ? shakeAt(show) : { x: 0, y: 0 };
+  ctx.save();
+  ctx.translate(shake.x, shake.y);
+  fillBox(ctx, { x: -FEEL.shake, y: GROUND, width: GAME_WIDTH + 2 * FEEL.shake, height: 3 }, COLORS.ground);
+  drawHero(ctx, state, 'human', show);
+  drawHero(ctx, state, 'animal', show);
+  drawEnemy(ctx, state, show);
+  ctx.restore();
+
   bar(ctx, ENERGY_BOX, state.energy, ENERGY.max, COLORS.energy);
-  lines.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
+  // The second line is the enemy's answer, so it waits until that has landed.
+  const visible = isWaiting(show) ? lines.slice(0, 1) : lines;
+  visible.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
 
   if (state.result === 'fighting') {
     text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28, 24, COLORS.open);
     drawButtons(ctx, state);
-    drawNumbers(ctx, numbers, now);
+    drawNumbers(ctx, show);
     if (menu) drawMenu(ctx, menu);
   } else {
     text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
-    drawNumbers(ctx, numbers, now);
+    drawNumbers(ctx, show);
   }
 }
 
-function drawNumbers(ctx: CanvasRenderingContext2D, numbers: FlyingNumber[], now: number): void {
-  for (const number of numbers) {
-    const body = BODIES[number.on];
-    drawNumber(ctx, number, { x: middleOf(body), y: body.y + body.height / 2 }, now);
+function drawNumbers(ctx: CanvasRenderingContext2D, { landings, clock }: Show): void {
+  for (const landing of landings) {
+    const body = BODIES[landing.on];
+    drawNumber(ctx, landing, { x: middleOf(body), y: body.y + body.height / 2 }, clock);
   }
 }
 
 function middleOf(body: Box): number {
   return body.x + body.width / 2;
+}
+
+function pushed(body: Box, push: number): Box {
+  return { ...body, x: body.x + push };
 }
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
@@ -69,23 +83,25 @@ function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
   });
 }
 
-function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side): void {
+function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side, show: Show): void {
   const hero: Hero = state[side];
-  const body = BODIES[side];
-  drawBody(ctx, body, hero.health, COLORS[side]);
+  const { push, flash } = looksOf(show, side);
+  const body = pushed(BODIES[side], push);
+  drawBody(ctx, body, hero.health, flash ? COLORS.flash : COLORS[side]);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
-  drawName(ctx, body, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
+  drawName(ctx, BODIES[side], HERO_NAMES[hero.id], hero.health, hero.maxHealth);
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState): void {
+function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show): void {
   const { enemy } = state;
-  const body = BODIES.enemy;
-  drawBody(ctx, body, enemy.health, COLORS.enemy);
+  const { push, flash } = looksOf(show, 'enemy');
+  const body = pushed(BODIES.enemy, push);
+  drawBody(ctx, body, enemy.health, flash ? COLORS.flash : COLORS.enemy);
   if (enemy.open && enemy.health > 0) {
     outline(ctx, body);
     text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, COLORS.open);
   }
-  drawName(ctx, body, enemy.boss ? FIGHT_TEXTS.boss : FIGHT_TEXTS.enemy, enemy.health, enemy.maxHealth);
+  drawName(ctx, BODIES.enemy, enemy.boss ? FIGHT_TEXTS.boss : FIGHT_TEXTS.enemy, enemy.health, enemy.maxHealth);
 }
 
 function drawBody(ctx: CanvasRenderingContext2D, body: Box, health: number, color: string): void {

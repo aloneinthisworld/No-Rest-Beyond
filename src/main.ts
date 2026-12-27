@@ -3,15 +3,15 @@ import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
 import type { Choice, FightState, Random } from './combat/types';
 import { HERO_NAMES, REFUSALS } from './data/texts';
-import { AGAIN_BOX, BUTTONS, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { loadSettings, saveSettings } from './save/settings';
+import { AGAIN_BOX, BUTTONS, SHAKE_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
-import { addNumbers, stillFlying } from './ui/numbers';
-import type { FlyingNumber } from './ui/numbers';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
+import { addEvents, isPlaying, isWaiting, newShow, tick } from './ui/show';
 import { drawTitle } from './ui/title';
 
 const stage = document.querySelector<HTMLDivElement>('#stage')!;
@@ -24,21 +24,24 @@ let random: Random;
 let lines: string[] = [];
 /** The open list, or null. */
 let menu: MenuId | null = null;
-/** Numbers that hop, or wait to. The fight itself never waits for them. */
-let numbers: FlyingNumber[] = [];
+/** Hits and numbers that are being played. The fight itself never waits for them. */
+let show = newShow();
 let nextFrame = 0;
+let lastFrame = 0;
+const settings = loadSettings();
 
 /** Draws once, and keeps drawing only while something moves. */
 function draw(): void {
   cancelAnimationFrame(nextFrame);
   if (!fight) {
-    drawTitle(ctx);
+    drawTitle(ctx, settings.shake);
     return;
   }
   const now = performance.now();
-  numbers = stillFlying(numbers, now);
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), numbers, now);
-  if (numbers.length > 0) nextFrame = requestAnimationFrame(draw);
+  show = isPlaying(show) ? tick(show, now - lastFrame) : show;
+  lastFrame = now;
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings.shake);
+  if (isPlaying(show)) nextFrame = requestAnimationFrame(draw);
 }
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has. */
@@ -66,7 +69,7 @@ function startFight(boss: boolean): void {
   });
   lines = [];
   menu = null;
-  numbers = [];
+  show = newShow();
   draw();
 }
 
@@ -91,6 +94,12 @@ function pressRow(row: number): void {
   if (entry?.missing === 0) choose({ type: 'skill', skill: entry.id });
 }
 
+function toggleShake(): void {
+  settings.shake = !settings.shake;
+  saveSettings(settings);
+  draw();
+}
+
 function closeMenu(): void {
   menu = null;
   draw();
@@ -103,14 +112,17 @@ function choose(choice: Choice): void {
     lines = [refusal];
   } else {
     const result = step(fight, choice, random);
+    draw(); // Brings the show up to now, before something is added to it.
+    show = addEvents(show, result.events, fight);
     fight = result.state;
     lines = describe(result.events, fight);
-    numbers = addNumbers(numbers, result.events, performance.now());
   }
   closeMenu();
 }
 
 const isFighting = () => fight?.result === 'fighting';
+/** Again is possible only when the player has seen how the fight ended. */
+const isOver = () => fight !== null && !isFighting() && !isWaiting(show);
 
 canvas.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0) return;
@@ -123,11 +135,13 @@ canvas.addEventListener('pointerdown', (event) => {
     const button = buttonAt(point);
     if (button) press(button);
   } else if (fight) {
-    if (isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
+    if (isOver() && isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
   } else if (isInside(point, START_BOX)) {
     startFight(false);
   } else if (isInside(point, START_BOSS_BOX)) {
     startFight(true);
+  } else if (isInside(point, SHAKE_BOX)) {
+    toggleShake();
   }
 });
 
@@ -144,11 +158,13 @@ window.addEventListener('keydown', (event) => {
   } else if (isFighting()) {
     if (number > 0) press(BUTTONS[number - 1].id);
   } else if (fight) {
-    if (enter) startFight(fight.enemy.boss);
+    if (isOver() && enter) startFight(fight.enemy.boss);
   } else if (enter || number === 1) {
     startFight(false);
   } else if (number === 2) {
     startFight(true);
+  } else if (number === 3) {
+    toggleShake();
   }
 });
 

@@ -16,6 +16,7 @@ export const COLORS = {
   human: '#5b7391',
   animal: '#b5722f',
   enemy: '#6d4a45',
+  flash: '#ffffff',
 };
 
 export function fillBox(ctx: CanvasRenderingContext2D, box: Box, color: string): void {
