@@ -39,6 +39,7 @@ export const FIGHT_TEXTS = {
   open: 'OPEN',
   hit: (hero: string, amount: number) => `${hero} hits for ${amount}.`,
   plainEnemy: 'enemy',
+  plainBoss: 'boss',
   enemyHit: (enemy: string, hero: string, amount: number) => `The ${enemy} hits ${hero} for ${amount}.`,
   critical: 'Critical!',
   opened: 'The enemy is Open.',
@@ -51,6 +52,9 @@ export const FIGHT_TEXTS = {
   heroFalls: (hero: string) => `${hero} falls.`,
   enemyFalls: (enemy: string) => `The ${enemy} falls.`,
   reward: (xp: number, copper: number) => `+${xp} XP   +${copper} copper`,
+  /** After a lost fight, one line for each hero. */
+  fellTo: (round: number, enemy: string, hero: string, amount: number, big: boolean, critical: boolean) =>
+    `Round ${round}: ${big ? `the big attack of the ${enemy}` : `the ${enemy}`} hit ${hero} for ${amount}.${critical ? ' Critical!' : ''}`,
   standsUp: (hero: string) => `${hero} stands up again.`,
   won: 'You won',
   lost: 'You lost',

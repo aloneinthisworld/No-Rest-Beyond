@@ -5,6 +5,7 @@ import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { BUTTONS, AGAIN_BOX, BACK_BOX, SPEED_BOX, buttonBox } from './buttons';
+import { describeLoss } from './describe';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
@@ -69,7 +70,8 @@ export function drawFight(
   button(ctx, SPEED_BOX, FIGHT_TEXTS.speed(settings.fast ? FEEL.fastTimes : 1), true);
   drawEnergy(ctx, state, show);
   // The second line is the enemy's answer, so it waits until that has landed.
-  const visible = isWaiting(show) ? lines.slice(0, 1) : lines;
+  // After a lost fight the lines say what brought the pair down.
+  const visible = isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : lines;
   visible.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
 
   if (state.result === 'fighting') {

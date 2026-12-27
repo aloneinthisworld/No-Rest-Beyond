@@ -212,7 +212,11 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
   const wasStanding = target.health > 0;
   target.health = Math.max(0, target.health - amount);
   events.push({ type: 'damage', from, to, amount, critical });
-  if (wasStanding && target.health === 0) events.push({ type: 'fallen', who: to });
+  if (!wasStanding || target.health > 0) return;
+  events.push({ type: 'fallen', who: to });
+  if (to === 'enemy') return;
+  const big = state.enemy.plan.type === 'bigAttack';
+  state.falls.push({ who: to, round: state.round, amount, big, critical });
 }
 
 /** How much energy a bar can hold: the merged bar holds as much as both together. */

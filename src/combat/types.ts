@@ -41,6 +41,15 @@ export interface Enemy {
 
 export type Result = 'fighting' | 'won' | 'lost' | 'fled';
 
+/** The hit that made a hero fall. After a lost fight the player sees it, and learns from it. */
+export interface Fall {
+  who: Side;
+  round: number;
+  amount: number;
+  big: boolean;
+  critical: boolean;
+}
+
 export interface FightState {
   result: Result;
   /** The round being played, starting at 1. */
@@ -54,6 +63,8 @@ export interface FightState {
   human: Hero;
   animal: Hero;
   enemy: Enemy;
+  /** In the order in which the heroes fell. */
+  falls: Fall[];
 }
 
 export type Choice =

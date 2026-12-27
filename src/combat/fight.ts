@@ -52,5 +52,6 @@ export function createFight(setup: FightSetup): FightState {
       nextHitTimes: 1,
       plan: { type: 'hit', target: 'human' },
     },
+    falls: [],
   };
 }

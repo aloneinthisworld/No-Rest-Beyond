@@ -1,10 +1,22 @@
 import type { FightEvent, FightState, Side } from '../combat/types';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 
+/** After a lost fight: what brought each hero down. Only what happened, never what to do about it. */
+export function describeLoss(state: FightState): string[] {
+  return state.falls.map(({ who, round, amount, big, critical }) =>
+    FIGHT_TEXTS.fellTo(round, foeName(state), HERO_NAMES[state[who].id], amount, big, critical),
+  );
+}
+
+function foeName({ enemy }: FightState): string {
+  if (enemy.id) return enemy.name;
+  return enemy.boss ? FIGHT_TEXTS.plainBoss : FIGHT_TEXTS.plainEnemy;
+}
+
 /** Says in words what happened: one line for the heroes and one for the enemy. */
 export function describe(events: FightEvent[], state: FightState): string[] {
   const name = (who: Side) => HERO_NAMES[state[who].id];
-  const foe = state.enemy.id ? state.enemy.name : FIGHT_TEXTS.plainEnemy;
+  const foe = foeName(state);
   const heroes: string[] = [];
   const enemy: string[] = [];
   let line = heroes;
