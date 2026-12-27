@@ -19,6 +19,9 @@ const TOP = 444;
 const GAP = 14;
 const WIDTH = (GAME_WIDTH - GAP * (BUTTONS.length + 1)) / BUTTONS.length;
 
+/** On the title screen, and the way back from the world. */
+export const WALK_BOX: Box = { x: 190, y: 224, width: 580, height: HEIGHT };
+export const WORLD_BACK_BOX: Box = { x: 14, y: 14, width: 120, height: HEIGHT };
 /** On the title screen. The boss fight is there only for testing. */
 export const START_BOX: Box = { x: 190, y: 330, width: 280, height: HEIGHT };
 export const START_BOSS_BOX: Box = { x: 490, y: 330, width: 280, height: HEIGHT };

@@ -4,29 +4,37 @@ import { step, whyNot } from './combat/step';
 import type { Choice, FightState, Random } from './combat/types';
 import { BOSS_TEST } from './data/balance';
 import { FEEL } from './data/feel';
+import { WALK } from './data/walk';
 import { PAIRS } from './data/pairs';
 import type { PairId } from './data/pairs';
 import { HERO_NAMES, REFUSALS } from './data/texts';
 import { loadSettings, saveSettings } from './save/settings';
-import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, WALK_BOX, WORLD_BACK_BOX, buttonAt, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
+import { createHands } from './ui/hands';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
 import { USUAL, nextMood } from './ui/mood';
 import { createPictures, loadPicture } from './ui/pictures';
-import { isInside, toGame } from './ui/screen';
+import { GAME_WIDTH, isInside, toGame } from './ui/screen';
 import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from './ui/show';
 import { openStage } from './ui/stage';
 import { drawTitle } from './ui/title';
+import { drawWorld } from './ui/world';
+import { createWorld, walk } from './world/walk';
+import type { World } from './world/walk';
 
 const { canvas, ctx, start } = openStage(draw);
 
 const TEST_BOSS_LEVEL = 4;
 
-/** Null while the title is shown. */
+/** Without a fight and without a world, the title is shown. */
 let fight: FightState | null = null;
+let world: World | null = null;
+/** The fingers and keys that walk. */
+const hands = createHands();
 let pair: PairId = 'first';
 let random: Random;
 let lines: string[] = [];
@@ -43,9 +51,20 @@ let animalMood = USUAL;
 const settings = loadSettings();
 const pictures = createPictures(loadPicture, () => draw());
 
-/** Draws once. In a fight it keeps drawing, because the heroes breathe. */
+/** Draws once. In a fight and in the world it keeps drawing, because the heroes breathe. */
 function draw(): void {
   cancelAnimationFrame(nextFrame);
+  if (world) {
+    const now = performance.now();
+    // At most a tenth of a second, so that nobody jumps when the player comes back to the game.
+    const time = Math.min(now - lastFrame, 100);
+    lastFrame = now;
+    breathing += time;
+    world = walk(world, hands.direction(), time);
+    drawWorld(ctx, world, pair, pictures, breathing);
+    nextFrame = requestAnimationFrame(draw);
+    return;
+  }
   if (!fight) {
     drawTitle(ctx, pair, settings.shake);
     return;
@@ -119,8 +138,16 @@ function changePair(): void {
   draw();
 }
 
+function startWalk(): void {
+  world = createWorld(WALK.testWidth);
+  hands.releaseAll();
+  lastFrame = performance.now();
+  draw();
+}
+
 function backToTitle(): void {
   fight = null;
+  world = null;
   draw();
 }
 
@@ -153,9 +180,31 @@ const isFighting = () => fight?.result === 'fighting';
 /** Again is possible only when the player has seen how the fight ended. */
 const isOver = () => fight !== null && !isFighting() && !isWaiting(show);
 
+/** Where a finger or the mouse is in the game. It may be beside the game too. */
+const placeOf = (event: PointerEvent) => toGame({ x: event.clientX, y: event.clientY }, canvas.getBoundingClientRect());
+const handOf = (event: PointerEvent) => `pointer ${event.pointerId}`;
+const sideOf = (event: PointerEvent) => (placeOf(event).x < GAME_WIDTH / 2 ? -1 : 1);
+
+// The whole window counts for walking, because thumbs often rest beside the game.
+window.addEventListener('pointerdown', (event) => {
+  if (!world || event.button !== 0) return;
+  if (isInside(placeOf(event), WORLD_BACK_BOX)) backToTitle();
+  else hands.press(handOf(event), sideOf(event));
+});
+window.addEventListener('pointermove', (event) => {
+  if (hands.isHeld(handOf(event))) hands.press(handOf(event), sideOf(event));
+});
+for (const end of ['pointerup', 'pointercancel'] as const) {
+  window.addEventListener(end, (event) => hands.release(handOf(event)));
+}
+window.addEventListener('keyup', (event) => hands.release(event.code));
+window.addEventListener('blur', () => hands.releaseAll());
+// A long press must not open the menu of the browser while somebody walks.
+window.addEventListener('contextmenu', (event) => event.preventDefault());
+
 canvas.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
-  const point = toGame({ x: event.clientX, y: event.clientY }, canvas.getBoundingClientRect());
+  if (world || !event.isPrimary || event.button !== 0) return;
+  const point = placeOf(event);
   if (fight && menu) {
     const row = rowAt(point, menuEntries(fight, menu).length);
     if (row === null) closeMenu();
@@ -168,6 +217,10 @@ canvas.addEventListener('pointerdown', (event) => {
     if (isOver() && isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
     else if (isOver() && isInside(point, BACK_BOX)) backToTitle();
     else finishAnimation();
+  } else if (isInside(point, WALK_BOX)) {
+    startWalk();
+    // This tap opened the world. It does not walk.
+    event.stopPropagation();
   } else if (isInside(point, START_BOX)) {
     startFight(false);
   } else if (isInside(point, START_BOSS_BOX)) {
@@ -181,6 +234,12 @@ canvas.addEventListener('pointerdown', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
+  if (world) {
+    if (event.code === 'ArrowLeft' || event.code === 'KeyA') hands.press(event.code, -1);
+    else if (event.code === 'ArrowRight' || event.code === 'KeyD') hands.press(event.code, 1);
+    else if (event.code === 'Escape') backToTitle();
+    return;
+  }
   // The place of the key, not its letter, so that every keyboard language works.
   const number = Number(/^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1] ?? 0);
   const enter = event.code === 'Enter' || event.code === 'Space';
@@ -206,6 +265,8 @@ window.addEventListener('keydown', (event) => {
     changePair();
   } else if (number === 4) {
     toggle('shake');
+  } else if (number === 5) {
+    startWalk();
   }
 });
 

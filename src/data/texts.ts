@@ -21,6 +21,7 @@ export const REFUSALS = {
 };
 
 export const TITLE_TEXTS = {
+  walk: 'Walk',
   pair: (human: string, animal: string) => `${human} and ${animal}`,
   shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
 };
