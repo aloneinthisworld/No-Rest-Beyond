@@ -31,6 +31,12 @@ export const MOVE_PAGE_TEXTS = {
   next: 'Tap for the next hero',
 };
 
+export const DEPTH_PAGE_TEXTS = {
+  trick: (trick: 'layers' | 'dust' | 'front', on: boolean) =>
+    `${{ layers: 'Far and near', dust: 'Dust', front: 'In front' }[trick]}: ${on ? 'on' : 'off'}`,
+  rate: (rate: number) => `${rate} per second`,
+};
+
 export const MENU_TEXTS = {
   cost: (energy: number) => `${energy} energy`,
   left: (count: number) => `${count} left`,
