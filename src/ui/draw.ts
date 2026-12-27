@@ -9,6 +9,7 @@ export const COLORS = {
   panelDim: '#17140f',
   edge: '#8a6a3c',
   health: '#a83232',
+  danger: '#d8463c',
   energy: '#3f74b5',
   empty: '#241d1a',
   open: '#e0b04a',
