@@ -1,3 +1,12 @@
+import type { HeroId } from './balance';
+
+export const HERO_NAMES: Record<HeroId, string> = {
+  viktor: 'Viktor',
+  rose: 'Rose',
+  dexter: 'Dexter',
+  soraya: 'Soraya',
+};
+
 /** Why a button cannot be used now. */
 export const REFUSALS = {
   nowhereToRun: 'There is nowhere to run.',
@@ -7,4 +16,27 @@ export const REFUSALS = {
   energy: (missing: number) => `Needs ${missing} more energy.`,
   notYours: 'This hero does not know that skill.',
   over: 'The fight is over.',
+  nothingThere: (hero: string, button: string) => `${hero} has nothing under ${button} yet.`,
+};
+
+export const FIGHT_TEXTS = {
+  turn: (hero: string) => `${hero}'s turn`,
+  enemy: 'Enemy',
+  open: 'OPEN',
+  hit: (hero: string, amount: number) => `${hero} hits for ${amount}.`,
+  enemyHit: (hero: string, amount: number) => `The enemy hits ${hero} for ${amount}.`,
+  critical: 'Critical!',
+  opened: 'The enemy is Open.',
+  broken: 'Broken!',
+  stopped: 'The enemy loses its turn.',
+  bigAttack: 'Big attack!',
+  heal: (hero: string, amount: number) => `${hero} gets ${amount} health.`,
+  heroFalls: (hero: string) => `${hero} falls.`,
+  enemyFalls: 'The enemy falls.',
+  standsUp: (hero: string) => `${hero} stands up again.`,
+  won: 'You won',
+  lost: 'You lost',
+  fled: 'You got away',
+  start: 'Fight',
+  again: 'Fight again',
 };

@@ -1,0 +1,83 @@
+import { whyNot } from '../combat/step';
+import type { FightState, Hero, Side } from '../combat/types';
+import { ENERGY } from '../data/balance';
+import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
+import { BUTTONS, AGAIN_BOX, buttonBox, choiceFor } from './buttons';
+import { COLORS, bar, button, fillBox, text } from './draw';
+import { GAME_HEIGHT, GAME_WIDTH } from './screen';
+import type { Box } from './screen';
+
+const GROUND = 384;
+const LYING_HEIGHT = 26;
+
+/** Where everyone stands. Feet are on the ground line. */
+const BODIES: Record<Side | 'enemy', Box> = {
+  human: { x: 90, y: GROUND - 190, width: 80, height: 190 },
+  animal: { x: 250, y: GROUND - 120, width: 160, height: 120 },
+  enemy: { x: 670, y: GROUND - 170, width: 200, height: 170 },
+};
+const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
+
+export function drawFight(ctx: CanvasRenderingContext2D, state: FightState, lines: string[]): void {
+  fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+  fillBox(ctx, { x: 0, y: GROUND, width: GAME_WIDTH, height: 3 }, COLORS.ground);
+
+  drawHero(ctx, state, 'human');
+  drawHero(ctx, state, 'animal');
+  drawEnemy(ctx, state);
+  bar(ctx, ENERGY_BOX, state.energy, ENERGY.max, COLORS.energy);
+  lines.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 66 + index * 30, 21));
+
+  if (state.result === 'fighting') {
+    text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 30, 24, COLORS.open);
+    drawButtons(ctx, state);
+  } else {
+    text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 156, 56, COLORS.open);
+    button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
+  }
+}
+
+function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
+  BUTTONS.forEach(({ id, label }, index) => {
+    const choice = choiceFor(state, id);
+    const usable = choice !== null && whyNot(state, choice) === null;
+    button(ctx, buttonBox(index), label, usable);
+  });
+}
+
+function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side): void {
+  const hero: Hero = state[side];
+  const body = BODIES[side];
+  drawBody(ctx, body, hero.health, COLORS[side]);
+  if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
+  drawName(ctx, body, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
+}
+
+function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState): void {
+  const { enemy } = state;
+  const body = BODIES.enemy;
+  drawBody(ctx, body, enemy.health, COLORS.enemy);
+  if (enemy.open && enemy.health > 0) {
+    outline(ctx, body);
+    text(ctx, FIGHT_TEXTS.open, body.x + body.width / 2, body.y + body.height / 2, 34, COLORS.open);
+  }
+  drawName(ctx, body, FIGHT_TEXTS.enemy, enemy.health, enemy.maxHealth);
+}
+
+function drawBody(ctx: CanvasRenderingContext2D, body: Box, health: number, color: string): void {
+  const lying = { ...body, y: GROUND - LYING_HEIGHT, height: LYING_HEIGHT };
+  fillBox(ctx, health > 0 ? body : lying, color);
+}
+
+function outline(ctx: CanvasRenderingContext2D, body: Box): void {
+  ctx.strokeStyle = COLORS.open;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(body.x - 4, body.y - 4, body.width + 8, body.height + 4);
+}
+
+function drawName(ctx: CanvasRenderingContext2D, body: Box, name: string, health: number, max: number): void {
+  const middle = body.x + body.width / 2;
+  const width = Math.max(130, body.width);
+  text(ctx, name, middle, body.y - 48, 21);
+  bar(ctx, { x: middle - width / 2, y: body.y - 34, width, height: 20 }, health, max, COLORS.health);
+}
