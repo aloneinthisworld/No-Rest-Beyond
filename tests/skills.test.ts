@@ -54,6 +54,19 @@ describe.each([
     });
   });
 
+  it('an enemy hit that the opener halves is never critical', () => {
+    const opened = play(newFight(), OPENER).state;
+    // The rolls: the Attack twice, then the variation of the enemy, then 0, which is a critical hit.
+    const rolls = () => [0.5, 0.5, 0.5, 0];
+    const enemyHit = (state: FightState) => {
+      const left = rolls();
+      const { events } = step(state, ATTACK, () => left.shift() ?? 0.5);
+      return events.find((e) => e.type === 'damage' && e.from === 'enemy');
+    };
+    expect(enemyHit(opened)).toMatchObject({ amount: 4, critical: false });
+    expect(enemyHit(newFight({ turn: 'animal' }))).toMatchObject({ amount: 12, critical: true });
+  });
+
   describe('the Break', () => {
     it('costs 45 energy', () => {
       // 100 - 45, and then the round ends and gives 10.

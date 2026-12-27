@@ -205,7 +205,9 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
   const { state, events, random } = play;
   const variation = 1 + VARIATION * (random() * 2 - 1);
   const agility = from === 'enemy' ? enemyAgility(state.enemy.level) : state[from].stats.agi;
-  const critical = random() < criticalChance(agility);
+  // A halved hit is never critical, so an opener always protects as much as it says.
+  const halved = from === 'enemy' && state.enemy.nextHitTimes < 1;
+  const critical = random() < criticalChance(agility) && !halved;
   const amount = Math.round(damage * variation * (critical ? CRITICAL.times : 1));
 
   const target = state[to];
