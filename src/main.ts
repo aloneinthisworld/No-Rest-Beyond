@@ -9,7 +9,6 @@ import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
-import { isPulsing } from './ui/plan';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
 import { drawTitle } from './ui/title';
 
@@ -23,17 +22,13 @@ let random: Random;
 let lines: string[] = [];
 /** The open list, or null. */
 let menu: MenuId | null = null;
-let nextFrame = 0;
 
-/** Draws once, and keeps drawing only while something moves. */
 function draw(): void {
-  cancelAnimationFrame(nextFrame);
   if (!fight) {
     drawTitle(ctx);
     return;
   }
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), performance.now());
-  if (isPulsing(fight)) nextFrame = requestAnimationFrame(draw);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu));
 }
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has. */

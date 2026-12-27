@@ -50,7 +50,7 @@ describe('a boss', () => {
     expect(hits('enemy')).toEqual([12, 12, 29, 12, 12, 29, 12, 12, 29]);
   });
 
-  it('shows the big attack before the heroes choose, and the plan is always true', () => {
+  it('plans the big attack before the heroes choose, and always does what it planned', () => {
     let state = bossFight();
     for (let round = 1; round <= 9; round++) {
       const plan = state.enemy.plan;
@@ -92,7 +92,7 @@ describe('Stop', () => {
     expect(hits('enemy')).toEqual([12, 12, 12, 12, 29]);
   });
 
-  it('changes the plan at once, so the sign stays true', () => {
+  it('changes the plan at once', () => {
     const { state } = play(bossFight(), STOP);
     expect(state.enemy.plan).toEqual({ type: 'nothing' });
   });

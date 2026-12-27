@@ -23,7 +23,7 @@ export const MENU_SIZE = 5;
 
 // On a small phone the game is drawn at about 0.7 of its size, so 70 stays above 48 pixels.
 const ROW_HEIGHT = 70;
-// The energy bar below the list and the enemy's plan on the right both stay visible.
+// The energy bar below the list and the enemy on the right both stay visible.
 const LEFT = 14;
 const WIDTH = 560;
 const BOTTOM = 394;
