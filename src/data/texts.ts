@@ -19,6 +19,10 @@ export const REFUSALS = {
   nothingThere: (hero: string, button: string) => `${hero} has nothing under ${button} yet.`,
 };
 
+export const TITLE_TEXTS = {
+  shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
+};
+
 export const MENU_TEXTS = {
   cost: (energy: number) => `${energy} energy`,
   missing: (missing: number) => `Needs ${missing} more`,

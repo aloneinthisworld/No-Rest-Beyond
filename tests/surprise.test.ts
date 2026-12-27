@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import type { Plan } from '../src/combat/types';
 import { drawFight } from '../src/ui/fight';
+import { newShow } from '../src/ui/show';
 
 /** Everything the fight screen draws, written down as text. */
 function drawn(plan: Plan): string {
@@ -12,7 +13,7 @@ function drawn(plan: Plan): string {
     get: (_, name) => (...values: unknown[]) => log.push([name, ...values]),
     set: (_, name, value) => log.push([name, value]) > 0,
   });
-  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, [], 0);
+  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), true);
   return JSON.stringify(log);
 }
 

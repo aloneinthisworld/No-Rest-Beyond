@@ -22,6 +22,8 @@ const WIDTH = (GAME_WIDTH - GAP * (BUTTONS.length + 1)) / BUTTONS.length;
 /** On the title screen. The boss fight is there only for testing. */
 export const START_BOX: Box = { x: 190, y: 330, width: 280, height: HEIGHT };
 export const START_BOSS_BOX: Box = { x: 490, y: 330, width: 280, height: HEIGHT };
+/** Until the settings page exists, the shake is turned on and off here. */
+export const SHAKE_BOX: Box = { x: 340, y: 436, width: 280, height: HEIGHT };
 
 /** After a fight, between the heroes and the enemy, away from the five buttons so that a fast
  *  second tap does not start a new fight. */
