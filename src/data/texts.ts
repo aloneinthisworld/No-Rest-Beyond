@@ -25,6 +25,12 @@ export const TITLE_TEXTS = {
   shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
 };
 
+/** Only on the test page of the moves. */
+export const MOVE_PAGE_TEXTS = {
+  moves: { lunge: 'Lunge', recoil: 'Recoil', jump: 'Jump', shake: 'Shake', sink: 'Sink', fade: 'Fade', spin: 'Spin' },
+  next: 'Tap for the next hero',
+};
+
 export const MENU_TEXTS = {
   cost: (energy: number) => `${energy} energy`,
   left: (count: number) => `${count} left`,

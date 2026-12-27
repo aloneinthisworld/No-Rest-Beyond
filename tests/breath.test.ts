@@ -48,7 +48,7 @@ describe('in the fight', () => {
     // The first translate is the shake of the screen, and the second is where the feet stand.
     expect(a.translate).toEqual([[0, 0], [330, 384]]);
     expect(b.translate).toEqual(a.translate);
-    expect(a.drawImage).toEqual([['the picture', -81.5, -136, 163, 136]]);
+    expect(a.drawImage).toEqual([['the picture', -97, -162, 194, 162]]);
     expect(b.transform).not.toEqual(a.transform);
   });
 

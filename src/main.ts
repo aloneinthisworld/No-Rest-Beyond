@@ -15,13 +15,12 @@ import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
 import { createPictures, loadPicture } from './ui/pictures';
-import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
+import { isInside, toGame } from './ui/screen';
 import { addEvents, isPlaying, isWaiting, newShow, skip, tick } from './ui/show';
+import { openStage } from './ui/stage';
 import { drawTitle } from './ui/title';
 
-const stage = document.querySelector<HTMLDivElement>('#stage')!;
-const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-const ctx = canvas.getContext('2d')!;
+const { canvas, ctx, start } = openStage(draw);
 
 const TEST_BOSS_LEVEL = 4;
 
@@ -56,18 +55,6 @@ function draw(): void {
   lastFrame = now;
   drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures, breathing);
   nextFrame = requestAnimationFrame(draw);
-}
-
-/** The game always draws in 960 x 540, on as many real pixels as the screen has. */
-function resize(): void {
-  const size = fitScreen(stage.clientWidth, stage.clientHeight);
-  canvas.style.width = `${size.width}px`;
-  canvas.style.height = `${size.height}px`;
-  canvas.width = Math.round(size.width * devicePixelRatio);
-  canvas.height = Math.round(size.height * devicePixelRatio);
-  const scale = canvas.width / GAME_WIDTH;
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  draw();
 }
 
 function startFight(boss: boolean): void {
@@ -217,5 +204,4 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-new ResizeObserver(resize).observe(stage);
-resize();
+start();
