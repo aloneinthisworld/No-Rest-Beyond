@@ -14,9 +14,9 @@ export interface Food extends ItemBase {
 
 export interface Drink extends ItemBase {
   kind: 'drink';
-  /** Energy for the pair. */
+  /** Energy for one hero, or for the pair when the bars are merged. */
   energy: number;
-  effect: () => string;
+  effect: (who: string) => string;
 }
 
 export type Item = Food | Drink;
@@ -28,7 +28,12 @@ export const ITEMS: Record<ItemId, Item> = {
     heals: 0.5,
     effect: (hero) => `Gives ${hero} half of the full health.`,
   },
-  mintTea: { name: 'Mint tea', kind: 'drink', energy: 40, effect: () => 'Gives the pair 40 energy.' },
+  mintTea: {
+    name: 'Mint tea',
+    kind: 'drink',
+    energy: 40,
+    effect: (who) => `Gives ${who} 40 energy.`,
+  },
 };
 
 /** How many of each item are in the bag. */

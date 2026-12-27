@@ -38,11 +38,14 @@ Read "Name changes" and "Plan changes" in that folder too: they are newer than t
 - The enemy's next move is a surprise. The screen never shows it, not even a big attack:
   no words, signs or arrows. Small hints without words are fine, like a snort before a charge.
   The fight state still holds the plan, and the enemy always does what the plan says.
+- Energy: in an ordinary fight each hero has their own bar of 100 and pays only for their own
+  skills. Against a boss the two bars slide together into one of 200, as if the pair were one being.
 - Losing never costs XP, coins or items.
 - The game is hard and never soft. It makes people think. Players lose, learn and then win.
   How often a careful player who is still learning that enemy should win:
-  ordinary enemies 80 to 90%, big bosses about 1 try in 5, mythical monsters about 1 try in 11,
-  the very last boss about 1 try in 20.
+  ordinary enemies 80 to 90%, big bosses about 2 tries in 5, mythical monsters about 1 try in 5
+  or 6, the very last boss about 1 try in 10. A boss fight takes about 15 rounds at most: a longer
+  one gets a stronger or smarter boss, not more health.
   A player who knows the answer does clearly better. Bosses are above the player's level.
   Pure bad luck can lose a fight. That is intended, so do not protect the player from it.
   Tune the numbers only with the simulator (npm run simulate), never by feeling alone, and

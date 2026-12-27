@@ -12,6 +12,8 @@ export interface Hero {
   stats: Stats;
   health: number;
   maxHealth: number;
+  /** Each hero pays from this. When the bars are merged, both heroes hold the whole sum. */
+  energy: number;
 }
 
 /** Nothing means that the enemy loses its turn. */
@@ -39,19 +41,30 @@ export interface Enemy {
 
 export type Result = 'fighting' | 'won' | 'lost' | 'fled';
 
+/** The hit that made a hero fall. After a lost fight the player sees it, and learns from it. */
+export interface Fall {
+  who: Side;
+  round: number;
+  amount: number;
+  big: boolean;
+  critical: boolean;
+}
+
 export interface FightState {
   result: Result;
   /** The round being played, starting at 1. */
   round: number;
   /** The hero who chooses now. The enemy acts by itself at the end of a round. */
   turn: Side;
-  /** One energy bar for the pair. */
-  energy: number;
+  /** In a boss fight the two energy bars are added together, as if the pair were one being. */
+  merged: boolean;
   /** One bag for the pair. */
   bag: Bag;
   human: Hero;
   animal: Hero;
   enemy: Enemy;
+  /** In the order in which the heroes fell. */
+  falls: Fall[];
 }
 
 export type Choice =
@@ -64,8 +77,8 @@ export type Choice =
 export type FightEvent =
   | { type: 'damage'; from: Actor; to: Actor; amount: number; critical: boolean }
   | { type: 'heal'; to: Side; amount: number }
-  /** The pair gets energy from a drink. */
-  | { type: 'energy'; amount: number }
+  /** A hero gets energy from a drink. When the bars are merged, both get it. */
+  | { type: 'energy'; to: Side; amount: number }
   | { type: 'open' }
   | { type: 'stopped' }
   /** A big attack. Its damage event comes right after this one. */

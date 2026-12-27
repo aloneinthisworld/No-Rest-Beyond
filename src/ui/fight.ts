@@ -1,9 +1,11 @@
+import { maxEnergy } from '../combat/step';
 import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { BUTTONS, AGAIN_BOX, BACK_BOX, SPEED_BOX, buttonBox } from './buttons';
+import { describeLoss } from './describe';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
@@ -12,7 +14,7 @@ import { drawNumber } from './numbers';
 import type { Picture, Pictures } from './pictures';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
-import { isWaiting, looksOf, shakeAt, shownState } from './show';
+import { isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
 import type { Show } from './show';
 
 const GROUND = 384;
@@ -28,7 +30,11 @@ const BODIES: Record<Side | 'enemy', Box> = {
   animal: { x: 250, y: GROUND - 120, width: 160, height: 120 },
   enemy: { x: 670, y: GROUND - 170, width: 200, height: 170 },
 };
-const ENERGY_BOX: Box = { x: 50, y: 400, width: 380, height: 24 };
+/** The energy bar of each hero, under their feet. */
+const ENERGY_BOXES: Record<Side, Box> = {
+  human: { x: 65, y: 400, width: 130, height: 24 },
+  animal: { x: 250, y: 400, width: 160, height: 24 },
+};
 
 /** The snort before a charge: two puffs of breath in front of the enemy. */
 const PUFFS: Box[] = [
@@ -62,9 +68,10 @@ export function drawFight(
   ctx.restore();
 
   button(ctx, SPEED_BOX, FIGHT_TEXTS.speed(settings.fast ? FEEL.fastTimes : 1), true);
-  bar(ctx, ENERGY_BOX, state.energy, ENERGY.max, COLORS.energy);
+  drawEnergy(ctx, state, show);
   // The second line is the enemy's answer, so it waits until that has landed.
-  const visible = isWaiting(show) ? lines.slice(0, 1) : lines;
+  // After a lost fight the lines say what brought the pair down.
+  const visible = isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : lines;
   visible.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
 
   if (state.result === 'fighting') {
@@ -91,6 +98,24 @@ export function rewardLine({ result, enemy }: FightState): string | null {
   if (result !== 'won' || !enemy.id) return null;
   const { xp, copper } = ENEMIES[enemy.id];
   return FIGHT_TEXTS.reward(xp, copper);
+}
+
+/** One bar for each hero. In a boss fight they slide together and become one. */
+function drawEnergy(ctx: CanvasRenderingContext2D, state: FightState, show: Show): void {
+  const { merged, human, animal } = state;
+  const left = ENERGY_BOXES.human;
+  const right = ENERGY_BOXES.animal;
+  const end = right.x + right.width;
+  const share = merged ? mergedShare(show) : 0;
+  if (share === 1) {
+    bar(ctx, { ...left, width: end - left.x }, human.energy, maxEnergy(state), COLORS.energy);
+    return;
+  }
+  const move = ((right.x - left.x - left.width) / 2) * share;
+  // Until they are one, each bar shows its own half.
+  const parts = merged ? 2 : 1;
+  bar(ctx, { ...left, width: left.width + move }, human.energy / parts, ENERGY.max, COLORS.energy);
+  bar(ctx, { ...right, x: right.x - move, width: right.width + move }, animal.energy / parts, ENERGY.max, COLORS.energy);
 }
 
 function drawNumbers(ctx: CanvasRenderingContext2D, { landings, clock }: Show): void {

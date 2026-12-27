@@ -82,7 +82,8 @@ function startFight(boss: boolean): void {
   );
   lines = [];
   menu = null;
-  show = newShow();
+  show = newShow(fight.merged ? FEEL.mergeWait + FEEL.mergeTime : 0);
+  lastFrame = performance.now();
   draw();
 }
 

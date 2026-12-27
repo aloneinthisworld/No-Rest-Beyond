@@ -28,7 +28,8 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
   thornBoar: {
     name: 'Thorn Boar',
     level: 1,
-    health: 85,
+    // More than the formula gives, because two energy bars make the heroes stronger.
+    health: 120,
     damage: 8,
     bigAttack: { when: { chance: 0.4 }, times: 2.4 },
     snorts: true,

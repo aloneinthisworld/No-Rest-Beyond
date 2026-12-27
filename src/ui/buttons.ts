@@ -1,4 +1,4 @@
-import type { Choice, FightState, Side } from '../combat/types';
+import type { Choice, FightState, Hero, Side } from '../combat/types';
 import { GAME_WIDTH, isInside } from './screen';
 import type { Box, Point } from './screen';
 
@@ -49,8 +49,16 @@ export function choiceFor(button: 'attack' | 'flee'): Choice {
 
 /** The standing hero with the smallest share of health. */
 export function whoNeedsFood(state: FightState): Side {
-  const share = (side: Side) => state[side].health / state[side].maxHealth;
-  if (share('human') === 0) return 'animal';
-  if (share('animal') === 0) return 'human';
-  return share('human') <= share('animal') ? 'human' : 'animal';
+  return whoNeedsIt(state, ({ health, maxHealth }) => health / maxHealth);
+}
+
+/** The standing hero with the least energy. */
+export function whoNeedsEnergy(state: FightState): Side {
+  return whoNeedsIt(state, ({ energy }) => energy);
+}
+
+function whoNeedsIt({ human, animal }: FightState, has: (hero: Hero) => number): Side {
+  if (human.health === 0) return 'animal';
+  if (animal.health === 0) return 'human';
+  return has(human) <= has(animal) ? 'human' : 'animal';
 }

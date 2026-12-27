@@ -5,7 +5,7 @@ import type { ItemId } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { SkillId } from '../data/skills';
 import { HERO_NAMES, MENU_TEXTS } from '../data/texts';
-import { choiceFor, whoNeedsFood } from './buttons';
+import { choiceFor, whoNeedsEnergy, whoNeedsFood } from './buttons';
 import type { ButtonId } from './buttons';
 import { COLORS, fillBox, text } from './draw';
 import { isInside } from './screen';
@@ -29,7 +29,7 @@ export const MENU_SIZE = 5;
 
 // On a small phone the game is drawn at about 0.7 of its size, so 70 stays above 48 pixels.
 const ROW_HEIGHT = 70;
-// The energy bar below the list and the enemy on the right both stay visible.
+// The energy bars below the list and the enemy on the right both stay visible.
 const LEFT = 14;
 const WIDTH = 560;
 const BOTTOM = 394;
@@ -45,12 +45,12 @@ export function menuEntries(state: FightState, menu: MenuId): MenuEntry[] {
 }
 
 function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
-  const hero = state[state.turn].id;
+  const hero = state[state.turn];
   return (Object.keys(SKILLS) as SkillId[])
-    .filter((id) => SKILLS[id].hero === hero && SKILLS[id].button === menu)
+    .filter((id) => SKILLS[id].hero === hero.id && SKILLS[id].button === menu)
     .map((id) => {
       const { name, effect, energy } = SKILLS[id];
-      const missing = energy - state.energy;
+      const missing = energy - hero.energy;
       return {
         name,
         effect,
@@ -62,14 +62,16 @@ function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
 }
 
 function itemEntries(state: FightState): MenuEntry[] {
-  const target = whoNeedsFood(state);
   return (Object.keys(ITEMS) as ItemId[])
     .filter((id) => state.bag[id] > 0)
     .map((id) => {
+      const isDrink = ITEMS[id].kind === 'drink';
+      const target = isDrink ? whoNeedsEnergy(state) : whoNeedsFood(state);
+      const who = isDrink && state.merged ? MENU_TEXTS.pair : HERO_NAMES[state[target].id];
       const choice: Choice = { type: 'item', item: id, target };
       return {
         name: ITEMS[id].name,
-        effect: ITEMS[id].effect(HERO_NAMES[state[target].id]),
+        effect: ITEMS[id].effect(who),
         side: MENU_TEXTS.left(state.bag[id]),
         choice,
         refusal: whyNot(state, choice),

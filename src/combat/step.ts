@@ -32,17 +32,18 @@ export function whyNot(state: FightState, choice: Choice): string | null {
       return null;
     case 'skill': {
       const skill = SKILLS[choice.skill];
-      if (skill.hero !== state[state.turn].id) return REFUSALS.notYours;
-      if (skill.energy > state.energy) return REFUSALS.energy(skill.energy - state.energy);
+      const hero = state[state.turn];
+      if (skill.hero !== hero.id) return REFUSALS.notYours;
+      if (skill.energy > hero.energy) return REFUSALS.energy(skill.energy - hero.energy);
       return null;
     }
     case 'item': {
       const target = state[choice.target];
       if (state.bag[choice.item] === 0) return REFUSALS.noneLeft;
-      if (ITEMS[choice.item].kind === 'drink') {
-        return state.energy === ENERGY.max ? REFUSALS.fullEnergy : null;
-      }
       if (target.health === 0) return REFUSALS.fallen;
+      if (ITEMS[choice.item].kind === 'drink') {
+        return target.energy === maxEnergy(state) ? REFUSALS.fullEnergy : null;
+      }
       if (target.health === target.maxHealth) return REFUSALS.fullHealth;
       return null;
     }
@@ -110,7 +111,7 @@ function act(play: Play, choice: Choice): void {
   switch (choice.type) {
     case 'attack':
       hit(play, play.state.turn, 'enemy', attackDamage(bestStat(hero.stats)));
-      addEnergy(play.state, ENERGY.attack);
+      addEnergy(play.state, play.state.turn, ENERGY.attack);
       return;
     case 'skill':
       useSkill(play, choice.skill);
@@ -129,7 +130,7 @@ function useSkill(play: Play, id: SkillId): void {
   const { state, events } = play;
   const { enemy, turn } = state;
   const skill = SKILLS[id];
-  state.energy -= skill.energy;
+  addEnergy(state, turn, -skill.energy);
 
   switch (skill.kind) {
     case 'open':
@@ -155,13 +156,13 @@ function useSkill(play: Play, id: SkillId): void {
 function useItem({ state, events }: Play, id: ItemId, to: Side): void {
   const item = ITEMS[id];
   state.bag[id] -= 1;
+  const target = state[to];
   if (item.kind === 'drink') {
-    const energy = state.energy;
-    addEnergy(state, item.energy);
-    events.push({ type: 'energy', amount: state.energy - energy });
+    const energy = target.energy;
+    addEnergy(state, to, item.energy);
+    events.push({ type: 'energy', to, amount: target.energy - energy });
     return;
   }
-  const target = state[to];
   const before = target.health;
   target.health = Math.min(target.maxHealth, before + Math.round(target.maxHealth * item.heals));
   events.push({ type: 'heal', to, amount: target.health - before });
@@ -182,7 +183,8 @@ function enemyActs(play: Play): void {
 }
 
 function endRound({ state, random }: Play): void {
-  addEnergy(state, ENERGY.round);
+  addEnergy(state, 'human', ENERGY.round);
+  addEnergy(state, 'animal', ENERGY.round);
   state.round += 1;
   state.turn = isStanding(state, 'human') ? 'human' : 'animal';
   state.enemy.plan = nextPlan(state, random);
@@ -210,9 +212,21 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
   const wasStanding = target.health > 0;
   target.health = Math.max(0, target.health - amount);
   events.push({ type: 'damage', from, to, amount, critical });
-  if (wasStanding && target.health === 0) events.push({ type: 'fallen', who: to });
+  if (!wasStanding || target.health > 0) return;
+  events.push({ type: 'fallen', who: to });
+  if (to === 'enemy') return;
+  const big = state.enemy.plan.type === 'bigAttack';
+  state.falls.push({ who: to, round: state.round, amount, big, critical });
 }
 
-function addEnergy(state: FightState, amount: number): void {
-  state.energy = Math.min(ENERGY.max, state.energy + amount);
+/** How much energy a bar can hold: the merged bar holds as much as both together. */
+export function maxEnergy({ merged }: FightState): number {
+  return merged ? 2 * ENERGY.max : ENERGY.max;
+}
+
+/** Merged bars always change together, so both heroes hold the same number. */
+function addEnergy(state: FightState, side: Side, amount: number): void {
+  const energy = Math.min(maxEnergy(state), state[side].energy + amount);
+  state[side].energy = energy;
+  if (state.merged) state[side === 'human' ? 'animal' : 'human'].energy = energy;
 }

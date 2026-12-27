@@ -3,7 +3,7 @@ import { createFight } from '../src/combat/fight';
 import { seededRandom } from '../src/combat/random';
 import { step } from '../src/combat/step';
 import type { FightState } from '../src/combat/types';
-import { COPPER, XP, enemyDamage, enemyHealth } from '../src/data/balance';
+import { COPPER, XP, enemyDamage } from '../src/data/balance';
 import { ENEMIES } from '../src/data/enemies';
 import { describe as describeEvents } from '../src/ui/describe';
 import { rewardLine } from '../src/ui/fight';
@@ -21,9 +21,8 @@ function attackOnce(fight: FightState) {
 }
 
 describe('the Thorn Boar', () => {
-  it('has the numbers of the plan', () => {
-    expect(boar).toMatchObject({ level: 1, health: 85, damage: 8, xp: 100, copper: 8 });
-    expect(boar.health).toBe(enemyHealth(1));
+  it('has the right numbers', () => {
+    expect(boar).toMatchObject({ level: 1, health: 120, damage: 8, xp: 100, copper: 8 });
     expect(boar.damage).toBe(enemyDamage(1));
     expect(boar.xp).toBe(XP.perEnemyLevel * boar.level);
     expect(boar.copper).toBe(COPPER.base + COPPER.perEnemyLevel * boar.level);

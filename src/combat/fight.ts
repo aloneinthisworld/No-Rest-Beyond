@@ -19,22 +19,25 @@ export type FightSetup = {
 function createHero(id: HeroId, level: number): Hero {
   const stats = statsAtLevel(id, level);
   const health = heroHealth(stats.stm, level);
-  return { id, stats, health, maxHealth: health };
+  return { id, stats, health, maxHealth: health, energy: ENERGY.max };
 }
 
 export function createFight(setup: FightSetup): FightState {
+  const human = createHero(setup.human, setup.level);
+  const animal = createHero(setup.animal, setup.level);
   const id = 'enemy' in setup ? setup.enemy : null;
   const boss = 'enemyLevel' in setup && (setup.boss ?? false);
   const data = 'enemy' in setup ? ENEMIES[setup.enemy] : plainEnemy(setup.enemyLevel, boss);
   const { name, level, health, damage, bigAttack, snorts } = data;
+  if (boss) human.energy = animal.energy = human.energy + animal.energy;
   return {
     result: 'fighting',
     round: 1,
     turn: 'human',
-    energy: ENERGY.max,
+    merged: boss,
     bag: { ...(setup.bag ?? EMPTY_BAG) },
-    human: createHero(setup.human, setup.level),
-    animal: createHero(setup.animal, setup.level),
+    human,
+    animal,
     enemy: {
       id,
       name,
@@ -49,5 +52,6 @@ export function createFight(setup: FightSetup): FightState {
       nextHitTimes: 1,
       plan: { type: 'hit', target: 'human' },
     },
+    falls: [],
   };
 }

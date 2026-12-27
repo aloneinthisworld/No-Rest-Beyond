@@ -13,7 +13,7 @@ export const REFUSALS = {
   noneLeft: 'The bag has none left.',
   fullHealth: 'Already at full health.',
   fullEnergy: 'Energy is already full.',
-  fallen: 'Food cannot wake a fallen friend.',
+  fallen: 'This cannot wake a fallen friend.',
   energy: (missing: number) => `Needs ${missing} more energy.`,
   notYours: 'This hero does not know that skill.',
   over: 'The fight is over.',
@@ -28,6 +28,7 @@ export const TITLE_TEXTS = {
 export const MENU_TEXTS = {
   cost: (energy: number) => `${energy} energy`,
   left: (count: number) => `${count} left`,
+  pair: 'the pair',
   missing: (missing: number) => `Needs ${missing} more`,
 };
 
@@ -38,6 +39,7 @@ export const FIGHT_TEXTS = {
   open: 'OPEN',
   hit: (hero: string, amount: number) => `${hero} hits for ${amount}.`,
   plainEnemy: 'enemy',
+  plainBoss: 'boss',
   enemyHit: (enemy: string, hero: string, amount: number) => `The ${enemy} hits ${hero} for ${amount}.`,
   critical: 'Critical!',
   opened: 'The enemy is Open.',
@@ -45,10 +47,14 @@ export const FIGHT_TEXTS = {
   stopped: 'The enemy loses its turn.',
   bigAttack: 'Big attack!',
   heal: (hero: string, amount: number) => `${hero} gets ${amount} health.`,
-  drink: (amount: number) => `The pair gets ${amount} energy.`,
+  drink: (who: string, amount: number) => `${who} gets ${amount} energy.`,
+  pair: 'The pair',
   heroFalls: (hero: string) => `${hero} falls.`,
   enemyFalls: (enemy: string) => `The ${enemy} falls.`,
   reward: (xp: number, copper: number) => `+${xp} XP   +${copper} copper`,
+  /** After a lost fight, one line for each hero. */
+  fellTo: (round: number, enemy: string, hero: string, amount: number, big: boolean, critical: boolean) =>
+    `Round ${round}: ${big ? `the big attack of the ${enemy}` : `the ${enemy}`} hit ${hero} for ${amount}.${critical ? ' Critical!' : ''}`,
   standsUp: (hero: string) => `${hero} stands up again.`,
   won: 'You won',
   lost: 'You lost',

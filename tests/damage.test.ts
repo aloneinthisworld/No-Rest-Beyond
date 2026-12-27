@@ -4,6 +4,7 @@ import { seededRandom } from '../src/combat/random';
 import { step } from '../src/combat/step';
 import type { Choice, FightEvent, FightState, Random } from '../src/combat/types';
 import { criticalChance, enemyAgility, statsAtLevel } from '../src/data/balance';
+import { withEnergy } from './energy';
 
 const ATTACK: Choice = { type: 'attack' };
 
@@ -105,13 +106,13 @@ describe('critical hits', () => {
 
 describe('Attack', () => {
   it('is free: it works with no energy at all', () => {
-    const { state, events } = step(newFight({ energy: 0 }), ATTACK, fixed());
+    const { state, events } = step(withEnergy(newFight(), 0), ATTACK, fixed());
     expect(damages(events)).toHaveLength(1);
-    expect(state.energy).toBe(15);
+    expect(state.human.energy).toBe(15);
   });
 
   it('brings 95 energy to 100, not 110', () => {
-    expect(step(newFight({ energy: 95 }), ATTACK, fixed()).state.energy).toBe(100);
+    expect(step(withEnergy(newFight(), 95), ATTACK, fixed()).state.human.energy).toBe(100);
   });
 
   it('works for the human and the animal of both pairs', () => {
@@ -120,13 +121,13 @@ describe('Attack', () => {
       { human: 'soraya', animal: 'dexter' },
     ] as const;
     for (const pair of pairs) {
-      const fight = { ...createFight({ ...pair, level: 1, enemyLevel: 1 }), energy: 0 };
+      const fight = withEnergy(createFight({ ...pair, level: 1, enemyLevel: 1 }), 0);
       const human = step(fight, ATTACK, fixed());
       expect(damages(human.events)[0]).toMatchObject({ from: 'human', to: 'enemy', amount: 11 });
       const animal = step(human.state, ATTACK, fixed());
       expect(damages(animal.events)[0]).toMatchObject({ from: 'animal', to: 'enemy', amount: 11 });
       expect(animal.state.enemy.health).toBe(85 - 22);
-      expect(animal.state.energy).toBe(15 + 15 + 10);
+      expect([animal.state.human.energy, animal.state.animal.energy]).toEqual([25, 25]);
     }
   });
 });

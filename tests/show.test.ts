@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import type { FightEvent, FightState } from '../src/combat/types';
 import { FEEL } from '../src/data/feel';
-import { addEvents, isPlaying, isWaiting, looksOf, newShow, shakeAt, shownState, skip, tick } from '../src/ui/show';
+import { addEvents, isPlaying, isWaiting, looksOf, newShow, shakeAt, shownState, skip, tick, mergedShare } from '../src/ui/show';
 
 const fight = () => createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
 const ourHit = (amount: number, critical = false): FightEvent => ({
@@ -152,4 +152,16 @@ describe('what the player sees while the enemy has not answered yet', () => {
     expect(shownState(show, lost).result).toBe('fighting');
     expect(shownState(tick(show, 60 + FEEL.gap), lost).result).toBe('lost');
   });
+});
+
+it('the two energy bars slide into one, and a tap finishes it', () => {
+  const start = newShow(1000);
+  expect(isPlaying(start)).toBe(true);
+  expect(mergedShare(start)).toBe(0);
+  const half = mergedShare(tick(start, 700));
+  expect(half).toBeGreaterThan(0);
+  expect(half).toBeLessThan(1);
+  expect(mergedShare(tick(start, 1000))).toBe(1);
+  expect(isPlaying(tick(start, 1000))).toBe(false);
+  expect(mergedShare(skip(start))).toBe(1);
 });

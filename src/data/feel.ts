@@ -13,6 +13,9 @@ export const FEEL = {
   shake: 10,
   shakeTime: 320,
   /** The time between our hit and the enemy's answer. */
+  /** At the start of a boss fight the two energy bars slide into one. First they wait a moment. */
+  mergeWait: 300,
+  mergeTime: 700,
   gap: 350,
   /** How long a damage number is seen. */
   numberLife: 1100,

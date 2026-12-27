@@ -19,11 +19,13 @@ export interface Show {
   /** Milliseconds. It stands still during a freeze. */
   clock: number;
   frozen: number;
+  /** Time left until the two energy bars are one. */
+  merging: number;
   landings: Landing[];
 }
 
-export function newShow(): Show {
-  return { clock: 0, frozen: 0, landings: [] };
+export function newShow(merging = 0): Show {
+  return { clock: 0, frozen: 0, merging, landings: [] };
 }
 
 /** Adds the events of one choice. Before is the fight before that choice.
@@ -77,6 +79,7 @@ export function skip(show: Show): Show {
 /** Moves the show forward. Each hit that lands first holds the clock still. */
 export function tick(show: Show, time: number): Show {
   let { clock, frozen } = show;
+  const merging = Math.max(0, show.merging - time);
   let landings = show.landings;
   for (;;) {
     const due = landings.filter((l) => !l.landed && l.start <= clock);
@@ -92,16 +95,22 @@ export function tick(show: Show, time: number): Show {
     else clock += part;
     time -= part;
   }
-  return { clock, frozen, landings: landings.filter((l) => clock < l.start + FEEL.numberLife) };
+  return { clock, frozen, merging, landings: landings.filter((l) => clock < l.start + FEEL.numberLife) };
 }
 
 export function isPlaying(show: Show): boolean {
-  return show.landings.length > 0;
+  return show.landings.length > 0 || show.merging > 0;
 }
 
 /** True while the enemy's answer has not landed yet. */
 export function isWaiting(show: Show): boolean {
   return show.landings.some((l) => !l.landed);
+}
+
+/** How far the two energy bars have become one, from 0 to 1. */
+export function mergedShare({ merging }: Show): number {
+  const left = Math.min(1, merging / FEEL.mergeTime);
+  return 1 - left ** 2;
 }
 
 /** The fight as the player may see it now: nothing that has not landed yet is given away. */
