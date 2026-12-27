@@ -5,6 +5,7 @@ export const COLORS = {
   bone: '#d9cbb0',
   dim: '#7d7466',
   ground: '#3a332c',
+  shadow: '#000000',
   panel: '#2a2420',
   panelDim: '#17140f',
   edge: '#8a6a3c',
