@@ -47,7 +47,7 @@ it('the humans are less wide than their animals, and nobody touches another', ()
 it('a missing picture becomes the rectangle, for every fighter', () => {
   const asked: string[] = [];
   const log = drawn((name) => (asked.push(name), null));
-  expect(new Set(asked)).toEqual(new Set(['hero_viktor_usual', 'hero_rose_usual', 'enemy_thornboar_idle']));
+  expect(new Set(asked)).toEqual(new Set(['hero_viktor_usual', 'hero_rose_usual', 'hero_rose_wounded', 'enemy_thornboar_idle']));
   expect(log).toEqual(drawn());
   expect(log.some(([call]) => call === 'drawImage')).toBe(false);
 });
