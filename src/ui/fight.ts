@@ -3,7 +3,7 @@ import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
-import { heroSize, keepShape } from '../data/sizes';
+import { ENEMY_BODY, ENEMY_PICTURE_HEIGHT, heroSize, keepShape } from '../data/sizes';
 import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
@@ -33,9 +33,6 @@ const FALLEN_ALPHA = 0.3;
 
 /** The middle of everyone's place. Feet are on the ground line. */
 const MIDDLES: Record<Actor, number> = { human: 130, animal: 330, enemy: 770 };
-/** An enemy without a picture, and how tall one with a picture is. */
-const ENEMY_BODY: Size = { width: 200, height: 170 };
-const ENEMY_PICTURE_HEIGHT = 200;
 /** The energy bar of each hero, under their feet. */
 const ENERGY_BOXES: Record<Side, Box> = {
   human: { x: 65, y: 400, width: 130, height: 24 },

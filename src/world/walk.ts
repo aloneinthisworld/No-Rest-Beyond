@@ -1,7 +1,7 @@
 import { WALK } from '../data/walk';
 
 /** The camera shows this much of the world. It is the width of the game. */
-const VIEW = 960;
+export const VIEW = 960;
 
 /** -1 is left, 1 is right, 0 is standing still. */
 export type Direction = -1 | 0 | 1;
@@ -23,8 +23,14 @@ export interface World {
   camera: number;
 }
 
-export function createWorld(width: number): World {
-  const standing = (x: number): Walker => ({ x, speed: 0, facing: 1, walked: 0 });
+/** The pair comes in at one end of a screen, the human in front. */
+export function createWorld(width: number, from: 'left' | 'right' = 'left'): World {
+  const standing = (far: number): Walker => ({
+    x: from === 'left' ? far : width - far,
+    speed: 0,
+    facing: from === 'left' ? 1 : -1,
+    walked: 0,
+  });
   const world = { width, human: standing(WALK.edge + WALK.behind), animal: standing(WALK.edge), camera: 0 };
   return { ...world, camera: cameraFor(world) };
 }

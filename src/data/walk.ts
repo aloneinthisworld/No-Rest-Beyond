@@ -16,6 +16,6 @@ export const WALK = {
   lift: 5,
   lean: 0.02,
   rock: 0.018,
-  /** The test world is this wide, until zones come from data. */
-  testWidth: 2400,
+  /** A new screen comes out of the dark this fast. */
+  fadeTime: 350,
 };

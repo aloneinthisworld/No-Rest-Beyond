@@ -26,6 +26,9 @@ export const TITLE_TEXTS = {
   shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
 };
 
+/** For us, while we build: src/data/zones.ts has a mistake. */
+export const MISTAKE_TEXTS = { title: 'There is a mistake in the zones' };
+
 /** Only on the test page of the moves. */
 export const MOVE_PAGE_TEXTS = {
   moves: { lunge: 'Lunge', recoil: 'Recoil', jump: 'Jump', shake: 'Shake', sink: 'Sink', fade: 'Fade', spin: 'Spin' },

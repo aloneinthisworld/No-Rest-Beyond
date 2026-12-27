@@ -6,7 +6,7 @@ export interface Picture {
   height: number;
 }
 
-/** Gives a picture by its name, without .png. Null means: draw the rectangle. */
+/** Gives a picture by its name, without .png or .jpg. Null means: draw the rectangle. */
 export type Pictures = (name: string) => Picture | null;
 
 type Load = (name: string, done: (picture: Picture | null) => void) => void;
@@ -29,13 +29,15 @@ export function createPictures(load: Load, onChange: () => void): Pictures {
 
 /** Loads from public/art. The path is relative, so it also works inside an app. */
 export const loadPicture: Load = (name, done) => {
+  const isBackground = name.startsWith('bg_');
   const image = new Image();
   image.onload = () => {
     const { naturalWidth: width, naturalHeight: height } = image;
-    done({ image, white: whiteShape(image, width, height), width, height });
+    // Nobody hits a background, so it needs no white shape.
+    done({ image, white: isBackground ? image : whiteShape(image, width, height), width, height });
   };
   image.onerror = () => done(null);
-  image.src = `art/${name}.png`;
+  image.src = `art/${name}.${isBackground ? 'jpg' : 'png'}`;
 };
 
 function whiteShape(image: HTMLImageElement, width: number, height: number): HTMLCanvasElement {

@@ -8,6 +8,7 @@ import { WALK } from './data/walk';
 import { PAIRS } from './data/pairs';
 import type { PairId } from './data/pairs';
 import { HERO_NAMES, REFUSALS } from './data/texts';
+import { ZONES } from './data/zones';
 import { loadSettings, saveSettings } from './save/settings';
 import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, WALK_BOX, WORLD_BACK_BOX, buttonAt, buttonBox, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
@@ -23,10 +24,12 @@ import { GAME_WIDTH, isInside, toGame } from './ui/screen';
 import type { Point } from './ui/screen';
 import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from './ui/show';
 import { openStage } from './ui/stage';
-import { drawTitle } from './ui/title';
+import { drawMistakes, drawTitle } from './ui/title';
 import { drawWorld } from './ui/world';
 import { createWorld, walk } from './world/walk';
 import type { World } from './world/walk';
+import { checkZones, exitTaken, firstPlace, screenAt } from './world/zones';
+import type { Place } from './world/zones';
 
 const { canvas, ctx, start } = openStage(draw);
 
@@ -35,6 +38,12 @@ const TEST_BOSS_LEVEL = 4;
 /** Without a fight and without a world, the title is shown. */
 let fight: FightState | null = null;
 let world: World | null = null;
+/** The screen the pair is on, and how long ago they came, in milliseconds. */
+let place: Place;
+let arrived = 0;
+/** What is wrong with the zones. Then the game does not start and says so. */
+const mistakes = checkZones(ZONES);
+for (const mistake of mistakes) console.error(mistake);
 /** The fingers and keys that walk. */
 const hands = createHands();
 let pair: PairId = 'first';
@@ -61,6 +70,10 @@ let letGoLater = 0;
 /** Draws once. In a fight and in the world it keeps drawing, because the heroes breathe. */
 function draw(): void {
   cancelAnimationFrame(nextFrame);
+  if (mistakes.length > 0) {
+    drawMistakes(ctx, mistakes);
+    return;
+  }
   if (world) {
     const now = performance.now();
     // At most a tenth of a second, so that nobody jumps when the player comes back to the game.
@@ -68,7 +81,10 @@ function draw(): void {
     lastFrame = now;
     breathing += time;
     world = walk(world, hands.direction(), time);
-    drawWorld(ctx, world, pair, pictures, breathing);
+    arrived += time;
+    const next = exitTaken(ZONES, place, world, hands.direction());
+    if (next) enter(next.place, next.from);
+    drawWorld(ctx, world, screenAt(ZONES, place), pair, pictures, breathing, Math.max(0, 1 - arrived / WALK.fadeTime));
     nextFrame = requestAnimationFrame(draw);
     return;
   }
@@ -162,9 +178,15 @@ function changePair(): void {
   draw();
 }
 
+function enter(to: Place, from: 'left' | 'right'): void {
+  place = to;
+  arrived = 0;
+  world = createWorld(screenAt(ZONES, to).width, from);
+}
+
 function startWalk(): void {
   touch(null);
-  world = createWorld(WALK.testWidth);
+  enter(firstPlace(ZONES), 'left');
   hands.releaseAll();
   lastFrame = performance.now();
   draw();

@@ -1,0 +1,74 @@
+import type { EnemyId } from './enemies';
+
+/** Where a screen leads. Without a zone, it is a screen of the same zone. */
+export interface Exit {
+  zone?: string;
+  screen: string;
+}
+
+/** Someone or something that stands on the ground. x is the middle, in game pixels from the left end of the screen. */
+export interface Placed {
+  id: string;
+  x: number;
+}
+
+export interface Screen {
+  id: string;
+  /** The painted place behind everyone: public/art/bg_name_letter.jpg, written without .jpg. */
+  background: string;
+  /** In game pixels. At least 960, which is what the player sees at once. */
+  width: number;
+  enemies: (Placed & { id: EnemyId })[];
+  /** Their picture is called person_id_idle.png. */
+  people: Placed[];
+  /** Their picture is called object_id_idle.png. */
+  objects: Placed[];
+  /** Where the pair comes to at the left and the right end. Without an exit, the world ends there. */
+  exits: { left?: Exit; right?: Exit };
+  /** public/sound/group_name_number.mp3, written without .mp3. */
+  music: string;
+}
+
+export interface Zone {
+  id: string;
+  name: string;
+  /** The pair begins at the left end of the first screen. */
+  screens: Screen[];
+}
+
+/**
+ * The whole world. To add a screen, copy one, give it its own id, and let an exit lead to it.
+ * Nothing else has to change. The game checks this list when it starts and says what is wrong.
+ */
+export const ZONES: Zone[] = [
+  {
+    id: 'zone01',
+    name: 'Zone 1',
+    // Two test screens, until the real places are painted.
+    screens: [
+      {
+        id: 'meadow',
+        background: 'bg_zone01_a',
+        width: 1600,
+        enemies: [{ id: 'thornBoar', x: 1150 }],
+        people: [],
+        objects: [{ id: 'lamp', x: 520 }],
+        exits: { right: { screen: 'road' } },
+        music: 'music_zone01_01',
+      },
+      {
+        id: 'road',
+        background: 'bg_zone01_b',
+        width: 2000,
+        enemies: [
+          { id: 'thornBoar', x: 900 },
+          { id: 'thornBoar', x: 1500 },
+        ],
+        people: [],
+        objects: [],
+        exits: { left: { screen: 'meadow' } },
+        music: 'music_zone01_01',
+      },
+    ],
+  },
+];
