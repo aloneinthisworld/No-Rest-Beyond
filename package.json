@@ -12,6 +12,7 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "progress": "node tools/progress.mjs",
+    "cutout": "node tools/cutout.mjs",
     "simulate": "node tools/run-simulate.mjs"
   },
   "devDependencies": {

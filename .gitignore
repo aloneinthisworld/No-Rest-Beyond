@@ -7,3 +7,6 @@ dist/
 docs/masterplan.md
 docs/story.md
 private/
+
+# The raw painted pictures are big. Only the cut out ones in public/art are part of the game.
+art/raw/
