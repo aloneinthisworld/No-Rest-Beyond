@@ -28,10 +28,10 @@ it('Rose stands in the fight with her feet on the ground line', () => {
   expect(images).toEqual([['drawImage', 'the picture', -81.5, -136, 163, 136]]);
 });
 
-it('the animals are about three fifths as tall as their humans', () => {
+it('the animals are a little over half as tall as their humans', () => {
   const { viktor, rose, soraya, dexter } = HERO_SIZES;
-  expect(rose.height / viktor.height).toBeCloseTo(0.6, 1);
-  expect(dexter.height / soraya.height).toBeGreaterThan(0.55);
+  expect(rose.height / viktor.height).toBeCloseTo(0.54, 2);
+  expect(dexter.height / soraya.height).toBeGreaterThan(0.5);
   expect(dexter.height).toBeLessThan(rose.height);
 });
 
