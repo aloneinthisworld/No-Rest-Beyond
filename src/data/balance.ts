@@ -28,6 +28,8 @@ export const STATS_PER_LEVEL: Record<HeroId, Stats> = {
 
 export const MAX_LEVEL = 20;
 
+/** Each hero has their own bar: Attack fills the bar of the hero who attacks, and a round fills both.
+ *  Against a boss the two bars are added together: one bar of 200, with the gains of both. */
 export const ENERGY = { max: 100, attack: 15, round: 10 };
 
 export const HEALTH = { base: 45, perStamina: 4, perLevel: 6 };
@@ -55,7 +57,7 @@ export const ENEMY = {
  * Intended: at level 20 a critical big attack can do 286 damage. Dexter and Soraya have
  * 277 health without armor, so pure bad luck can fell them from full health. Do not fix it.
  */
-export const BOSS = { healthTimes: 3.5, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
+export const BOSS = { healthTimes: 4, damageTimes: 1.5, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
 /**
  * How a boss is measured and tested: the heroes are lower than the boss and carry this food.

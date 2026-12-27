@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { canChoose, step, whyNot } from '../src/combat/step';
 import type { Choice, FightState, Side } from '../src/combat/types';
+import { withEnergy } from './energy';
 
 const ATTACK: Choice = { type: 'attack' };
 const FLEE: Choice = { type: 'flee' };
@@ -40,9 +41,9 @@ describe('Item', () => {
   });
 
   it('uses the turn of that hero, and gives no energy', () => {
-    const { state } = step({ ...newFight(), energy: 50 }, eat('human'), middle);
+    const { state } = step(withEnergy(newFight(), 50), eat('human'), middle);
     expect(state.turn).toBe('animal');
-    expect(state.energy).toBe(50);
+    expect([state.human.energy, state.animal.energy]).toEqual([50, 50]);
   });
 
   it('never heals above full health, and the number on screen is the true one', () => {
@@ -54,20 +55,33 @@ describe('Item', () => {
   it('is refused with a reason when it would be wasted', () => {
     expect(whyNot(newFight({ bread: 0 }), eat('human'))).toBe('The bag has none left.');
     expect(whyNot(newFight({ viktor: 99 }), eat('human'))).toBe('Already at full health.');
-    expect(whyNot(newFight({ rose: 0 }), eat('animal'))).toBe('Food cannot wake a fallen friend.');
+    expect(whyNot(newFight({ rose: 0 }), eat('animal'))).toBe('This cannot wake a fallen friend.');
     expect(() => step(newFight({ bread: 0 }), eat('human'), middle)).toThrow();
   });
 
-  it('mint tea gives the pair 40 energy, up to 100, and uses the turn', () => {
+  it('mint tea gives one hero 40 energy, up to 100, and uses the turn', () => {
     const tea: Choice = { type: 'item', item: 'mintTea', target: 'human' };
-    const { state, events } = step({ ...newFight(), energy: 30 }, tea, middle);
-    expect(state.energy).toBe(70);
+    const { state, events } = step(withEnergy(newFight(), 30), tea, middle);
+    expect([state.human.energy, state.animal.energy]).toEqual([70, 30]);
     expect(state.bag).toEqual({ honeyBread: 2, mintTea: 0 });
     expect(state.turn).toBe('animal');
-    expect(events).toEqual([{ type: 'energy', amount: 40 }]);
-    expect(step({ ...newFight(), energy: 85 }, tea, middle).events).toEqual([{ type: 'energy', amount: 15 }]);
+    expect(events).toEqual([{ type: 'energy', to: 'human', amount: 40 }]);
+    expect(step(withEnergy(newFight(), 85), tea, middle).events).toEqual([{ type: 'energy', to: 'human', amount: 15 }]);
     expect(whyNot(newFight(), tea)).toBe('Energy is already full.');
     expect(whyNot(state, tea)).toBe('The bag has none left.');
+  });
+
+  it('mint tea can go to the friend, but not to a fallen one', () => {
+    const tea: Choice = { type: 'item', item: 'mintTea', target: 'animal' };
+    const { state } = step(withEnergy(newFight(), 30), tea, middle);
+    expect([state.human.energy, state.animal.energy]).toEqual([30, 70]);
+    expect(whyNot(withEnergy(newFight({ rose: 0 }), 30), tea)).toBe('This cannot wake a fallen friend.');
+  });
+
+  it('against a boss mint tea fills the one bar of the pair', () => {
+    const tea: Choice = { type: 'item', item: 'mintTea', target: 'human' };
+    const { state } = step(withEnergy(newFight({ boss: true }), 30), tea, middle);
+    expect([state.human.energy, state.animal.energy]).toEqual([70, 70]);
   });
 
   it('a fight without a bag has no food', () => {
@@ -112,7 +126,7 @@ describe('the price of losing or fleeing', () => {
 
 describe('whyNot', () => {
   it('says how much energy is missing', () => {
-    const fight: FightState = { ...newFight(), energy: 12 };
+    const fight: FightState = withEnergy(newFight(), 12);
     expect(whyNot(fight, { type: 'skill', skill: 'slow' })).toBe('Needs 18 more energy.');
   });
 

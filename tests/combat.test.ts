@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
-import { step } from '../src/combat/step';
+import { canChoose, step } from '../src/combat/step';
 import type { Choice, FightState } from '../src/combat/types';
+import { withEnergy } from './energy';
 
 const ATTACK: Choice = { type: 'attack' };
 const BONE_BREAKER: Choice = { type: 'skill', skill: 'boneBreaker' };
@@ -38,27 +39,65 @@ describe('turn order', () => {
   });
 });
 
-describe('shared energy', () => {
-  it('starts at 100', () => {
-    expect(newFight().energy).toBe(100);
+const energies = ({ human, animal }: FightState) => [human.energy, animal.energy];
+
+describe('energy in an ordinary fight: one bar for each hero', () => {
+  it('both start at 100', () => {
+    expect(energies(newFight())).toEqual([100, 100]);
   });
 
-  it('Attack gives 15', () => {
-    const { state } = step(newFight({ energy: 50 }), ATTACK, middle);
-    expect(state.energy).toBe(65);
+  it('Attack gives 15 to the hero who attacks, and nothing to the friend', () => {
+    const { state } = step(withEnergy(newFight(), 50), ATTACK, middle);
+    expect(energies(state)).toEqual([65, 50]);
   });
 
-  it('each round gives 10 when it ends', () => {
+  it('a hero pays only for their own skills', () => {
+    const opened = step(newFight(), { type: 'skill', skill: 'slow' }, middle).state;
+    expect(energies(opened)).toEqual([70, 100]);
+    expect(energies(step(opened, BONE_BREAKER, middle).state)).toEqual([80, 65]);
+  });
+
+  it('the energy of a friend does not help', () => {
+    expect(canChoose(withEnergy(newFight({ turn: 'animal' }), 100, 44), BONE_BREAKER)).toBe(false);
+    expect(canChoose(withEnergy(newFight({ turn: 'animal' }), 0, 45), BONE_BREAKER)).toBe(true);
+  });
+
+  it('each round gives 10 to both when it ends', () => {
     // The animal attacks (15) and the round ends (10).
-    const { state } = step(newFight({ turn: 'animal', energy: 50 }), ATTACK, middle);
-    expect(state.energy).toBe(75);
+    const { state } = step(withEnergy(newFight({ turn: 'animal' }), 50), ATTACK, middle);
+    expect(energies(state)).toEqual([60, 75]);
   });
 
   it('never passes 100', () => {
-    const human = step(newFight({ energy: 95 }), ATTACK, middle);
-    expect(human.state.energy).toBe(100);
-    const animal = step(human.state, ATTACK, middle);
-    expect(animal.state.energy).toBe(100);
+    const human = step(withEnergy(newFight(), 95), ATTACK, middle).state;
+    expect(energies(human)).toEqual([100, 95]);
+    expect(energies(step(human, ATTACK, middle).state)).toEqual([100, 100]);
+  });
+});
+
+describe('energy against a boss: the two bars are one', () => {
+  const bossFight = () => createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1, boss: true });
+
+  it('only a boss fight merges the bars', () => {
+    expect(bossFight().merged).toBe(true);
+    expect(newFight().merged).toBe(false);
+  });
+
+  it('together they hold 200 and start full', () => {
+    expect(energies(bossFight())).toEqual([200, 200]);
+    expect(energies(step(withEnergy(bossFight(), 195), ATTACK, middle).state)).toEqual([200, 200]);
+  });
+
+  it('has the gains of both bars, and both heroes pay from it', () => {
+    let state = withEnergy(bossFight(), 50);
+    state = step(state, ATTACK, middle).state;
+    expect(energies(state)).toEqual([65, 65]);
+    state = step(state, BONE_BREAKER, middle).state;
+    // 65 - 45, and the round gives 10 for each hero.
+    expect(energies(state)).toEqual([40, 40]);
+    state = step(state, { type: 'skill', skill: 'slow' }, middle).state;
+    expect(energies(state)).toEqual([10, 10]);
+    expect(canChoose(state, BONE_BREAKER)).toBe(false);
   });
 });
 
@@ -83,7 +122,7 @@ describe('Open and Break', () => {
 
 describe('one step of the fight', () => {
   it('returns a new state and leaves the old one as it was', () => {
-    const before = newFight({ turn: 'animal', energy: 50 });
+    const before = withEnergy(newFight({ turn: 'animal' }), 50);
     const copy = structuredClone(before);
     step(before, ATTACK, middle);
     expect(before).toEqual(copy);

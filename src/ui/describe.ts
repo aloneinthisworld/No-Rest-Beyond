@@ -25,7 +25,7 @@ export function describe(events: FightEvent[], state: FightState): string[] {
         line.push(FIGHT_TEXTS.heal(name(event.to), event.amount));
         break;
       case 'energy':
-        line.push(FIGHT_TEXTS.drink(event.amount));
+        line.push(FIGHT_TEXTS.drink(state.merged ? FIGHT_TEXTS.pair : name(event.to), event.amount));
         break;
       case 'open':
         line.push(FIGHT_TEXTS.opened);

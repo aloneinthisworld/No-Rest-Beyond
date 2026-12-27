@@ -4,6 +4,7 @@ import { SKILLS } from '../src/data/skills';
 import { MENU_SIZE, isButtonUsable, menuEntries, rowAt, rowBox } from '../src/ui/menu';
 import { BUTTONS, buttonBox } from '../src/ui/buttons';
 import { GAME_HEIGHT, fitScreen } from '../src/ui/screen';
+import { withEnergy } from './energy';
 
 const viktorsTurn = () => createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
 const rosesTurn = () => ({ ...viktorsTurn(), turn: 'animal' as const });
@@ -18,7 +19,7 @@ describe('the skill menu', () => {
 
   it('shows how much energy is missing, and nothing when there is enough', () => {
     const missing = (energy: number) =>
-      menuEntries({ ...viktorsTurn(), energy }, 'spell').map((e) => e.refusal);
+      menuEntries(withEnergy(viktorsTurn(), energy), 'spell').map((e) => e.refusal);
     expect(missing(100)).toEqual([null, null]);
     expect(missing(60)).toEqual([null, null]);
     expect(missing(45)).toEqual([null, 'Needs 15 more']);
@@ -38,7 +39,7 @@ describe('the skill menu', () => {
 
   it('dims a button when nothing under it can be used', () => {
     expect(isButtonUsable(viktorsTurn(), 'spell')).toBe(true);
-    expect(isButtonUsable({ ...viktorsTurn(), energy: 10 }, 'spell')).toBe(false);
+    expect(isButtonUsable(withEnergy(viktorsTurn(), 10), 'spell')).toBe(false);
     expect(isButtonUsable(viktorsTurn(), 'skill')).toBe(false);
     expect(isButtonUsable(viktorsTurn(), 'attack')).toBe(true);
   });
@@ -50,7 +51,7 @@ describe('the list under Item', () => {
   it('shows what is in the bag, how many are left, and who gets the bread', () => {
     const fight = withBag(4, 1);
     fight.animal.health = 40;
-    const list = menuEntries({ ...fight, energy: 20 }, 'item');
+    const list = menuEntries(withEnergy(fight, 20), 'item');
     expect(list.map((e) => [e.name, e.side, e.refusal])).toEqual([
       ['Honey bread', '4 left', null],
       ['Mint tea', '1 left', null],
@@ -68,6 +69,14 @@ describe('the list under Item', () => {
     ]);
     expect(isButtonUsable(withBag(1, 1), 'item')).toBe(false);
   });
+});
+
+it('mint tea goes to the hero with less energy, and to the pair against a boss', () => {
+  const setup = { human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1, bag: { honeyBread: 0, mintTea: 1 } } as const;
+  const [tea] = menuEntries(withEnergy(createFight(setup), 80, 20), 'item');
+  expect(tea).toMatchObject({ effect: 'Gives Rose 40 energy.', choice: { target: 'animal' } });
+  const [bossTea] = menuEntries(withEnergy(createFight({ ...setup, boss: true }), 20), 'item');
+  expect(bossTea.effect).toBe('Gives the pair 40 energy.');
 });
 
 describe('the rows of the menu', () => {

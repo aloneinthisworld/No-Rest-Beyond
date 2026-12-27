@@ -38,6 +38,8 @@ Read "Name changes" and "Plan changes" in that folder too: they are newer than t
 - The enemy's next move is a surprise. The screen never shows it, not even a big attack:
   no words, signs or arrows. Small hints without words are fine, like a snort before a charge.
   The fight state still holds the plan, and the enemy always does what the plan says.
+- Energy: in an ordinary fight each hero has their own bar of 100 and pays only for their own
+  skills. Against a boss the two bars slide together into one of 200, as if the pair were one being.
 - Losing never costs XP, coins or items.
 - The game is hard and never soft. It makes people think. Players lose, learn and then win.
   How often a careful player who is still learning that enemy should win:

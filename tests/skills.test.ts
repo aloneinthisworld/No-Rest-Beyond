@@ -4,6 +4,7 @@ import { canChoose, step } from '../src/combat/step';
 import type { Choice, FightEvent, FightState } from '../src/combat/types';
 import { PAIRS } from '../src/data/pairs';
 import type { SkillId } from '../src/data/skills';
+import { withEnergy } from './energy';
 
 const ATTACK: Choice = { type: 'attack' };
 
@@ -42,7 +43,7 @@ describe.each([
   describe('the opener', () => {
     it('costs 30 energy and makes the enemy Open', () => {
       const { state, events } = play(newFight(), OPENER);
-      expect(state.energy).toBe(70);
+      expect(state.human.energy).toBe(70);
       expect(state.enemy.open).toBe(true);
       expect(count(events, 'open')).toBe(1);
     });
@@ -56,7 +57,7 @@ describe.each([
   describe('the Break', () => {
     it('costs 45 energy', () => {
       // 100 - 45, and then the round ends and gives 10.
-      expect(play(newFight({ turn: 'animal' }), BREAK).state.energy).toBe(65);
+      expect(play(newFight({ turn: 'animal' }), BREAK).state.animal.energy).toBe(65);
     });
 
     it('does normal damage when the enemy is not Open, and nothing is broken', () => {
@@ -81,8 +82,8 @@ describe.each([
   describe('the stop', () => {
     it('costs 60, opens the enemy and takes away its turn', () => {
       const { state, events, hits } = play(newFight(), STOP, ATTACK);
-      // 100 - 60 + 15 for the Attack + 10 for the round.
-      expect(state.energy).toBe(65);
+      // 100 - 60, and the round gives 10.
+      expect(state.human.energy).toBe(50);
       expect(state.enemy.open).toBe(true);
       expect(count(events, 'stopped')).toBe(1);
       expect(hits('enemy')).toEqual([]);
@@ -99,9 +100,9 @@ describe.each([
 
   describe('who can use a skill', () => {
     it('a skill needs enough energy', () => {
-      expect(canChoose(newFight({ energy: 30 }), OPENER)).toBe(true);
-      expect(canChoose(newFight({ energy: 29 }), OPENER)).toBe(false);
-      expect(() => step(newFight({ energy: 29 }), OPENER, middle)).toThrow();
+      expect(canChoose(withEnergy(newFight(), 30), OPENER)).toBe(true);
+      expect(canChoose(withEnergy(newFight(), 29), OPENER)).toBe(false);
+      expect(() => step(withEnergy(newFight(), 29), OPENER, middle)).toThrow();
     });
 
     it('heroes use only their own skills', () => {

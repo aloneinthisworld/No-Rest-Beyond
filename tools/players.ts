@@ -1,15 +1,16 @@
 import { canChoose } from '../src/combat/step';
-import type { Choice, FightState, Random, Side } from '../src/combat/types';
+import type { Choice, FightState, Random } from '../src/combat/types';
 import { BOSS, ENERGY } from '../src/data/balance';
 import { ITEMS } from '../src/data/items';
 import type { ItemId } from '../src/data/items';
 import { SKILLS } from '../src/data/skills';
 import type { Skill, SkillId } from '../src/data/skills';
+import { whoNeedsEnergy, whoNeedsFood } from '../src/ui/buttons';
 
 /** Chooses for the hero whose turn it is. */
 export type Player = (state: FightState, random: Random) => Choice;
 
-/** One tea is worth more than an Attack when the pair has this much energy or less. */
+/** One tea is worth more than an Attack when a hero has this much energy or less. */
 const TEA_BELOW = 60;
 const ATTACK: Choice = { type: 'attack' };
 const IDS = Object.keys(SKILLS) as SkillId[];
@@ -20,18 +21,15 @@ export const careless: Player = (state, random) => {
   const all: Choice[] = [
     ATTACK,
     ...IDS.map((skill): Choice => ({ type: 'skill', skill })),
-    ...items.map((item): Choice => ({ type: 'item', item, target: hungrier(state) })),
+    ...items.map((item): Choice => ({
+      type: 'item',
+      item,
+      target: ITEMS[item].kind === 'drink' ? whoNeedsEnergy(state) : whoNeedsFood(state),
+    })),
   ];
   const possible = all.filter((choice) => canChoose(state, choice));
   return possible[Math.floor(random() * possible.length)];
 };
-
-/** The standing hero with the smaller share of health. */
-function hungrier({ human, animal }: FightState): Side {
-  if (animal.health === 0) return 'human';
-  if (human.health === 0) return 'animal';
-  return human.health / human.maxHealth <= animal.health / animal.maxHealth ? 'human' : 'animal';
-}
 
 /**
  * Opens and breaks, keeps the energy for a stop when a big attack comes, and eats below half
@@ -51,25 +49,31 @@ function think(state: FightState, knowsAnswer: boolean): Choice {
   const opener = find('open');
   const stop = find('stop');
   const breaker = find('break');
-  const { energy, enemy, round } = state;
+  const { human, animal, enemy, round } = state;
   const savesEnergy = enemy.boss && knowsAnswer;
   // A boss has a rhythm that a player can learn. Others snort, and a player can see that.
   const seesSnort = knowsAnswer && enemy.snorts && enemy.plan.type === 'bigAttack';
   const bigRound = seesSnort || (savesEnergy && round % BOSS.bigAttackEvery === 0);
-  const alone = state.human.health === 0 || state.animal.health === 0;
+  const alone = human.health === 0 || animal.health === 0;
 
+  const { energy } = state[state.turn];
   /** After spending this now, is there enough for the stop when the next big attack comes? */
   const canSpend = (cost: number) => {
     if (cost > energy) return false;
     if (!savesEnergy) return true;
     const roundsAfterThis = BOSS.bigAttackEvery - 1 - (round % BOSS.bigAttackEvery);
-    const perRound = ENERGY.round + ENERGY.attack * (alone ? 1 : 2);
-    return energy - cost + ENERGY.round + roundsAfterThis * perRound >= stop.energy;
+    const perRound = 2 * ENERGY.round + ENERGY.attack * (alone ? 1 : 2);
+    return energy - cost + 2 * ENERGY.round + roundsAfterThis * perRound >= stop.energy;
   };
+  /** Can the human open now, and the animal break right after it? One bar has to pay for both. */
+  const canOpenAndBreak = () =>
+    state.merged
+      ? canSpend(opener.energy + breaker.energy)
+      : canSpend(opener.energy) && animal.energy >= breaker.energy;
 
-  const target = hungrier(state);
+  const target = whoNeedsFood(state);
   const bread: Choice = { type: 'item', item: 'honeyBread', target };
-  const tea: Choice = { type: 'item', item: 'mintTea', target };
+  const tea: Choice = { type: 'item', item: 'mintTea', target: whoNeedsEnergy(state) };
   const isHungry = state[target].health < state[target].maxHealth / 2 && canChoose(state, bread);
 
   if (state.turn === 'human') {
@@ -77,11 +81,11 @@ function think(state: FightState, knowsAnswer: boolean): Choice {
     if (bigRound && canChoose(state, opener.choice)) return opener.choice;
     if (isHungry && !bigRound) return bread;
     const worthOpening = !enemy.open && !alone;
-    return worthOpening && canSpend(opener.energy + breaker.energy) ? opener.choice : ATTACK;
+    return worthOpening && canOpenAndBreak() ? opener.choice : ATTACK;
   }
   // Alone, the animal cannot wait for an opener.
   const breaks = (enemy.open || alone) && canSpend(breaker.energy);
   if (isHungry) return bread;
-  if (!breaks && energy <= TEA_BELOW && canChoose(state, tea)) return tea;
+  if (!breaks && state[whoNeedsEnergy(state)].energy <= TEA_BELOW && canChoose(state, tea)) return tea;
   return breaks ? breaker.choice : ATTACK;
 }

@@ -6,6 +6,7 @@ import { PAIRS } from '../src/data/pairs';
 import type { PairId } from '../src/data/pairs';
 import { careless, stillLearning, smart } from '../tools/players';
 import { bossSetup, playFight, report, simulate } from '../tools/simulate';
+import { withEnergy } from './energy';
 
 const fight = (changes: Partial<FightState> = {}, boss = false, pair: PairId = 'first'): FightState => ({
   ...createFight({ ...PAIRS[pair], level: 5, enemyLevel: 5, boss }),
@@ -21,26 +22,31 @@ const chosen = (state: FightState) => {
 describe('the smart player', () => {
   it('opens and then breaks', () => {
     expect(chosen(fight())).toBe('slow');
-    expect(chosen(opened(fight({ turn: 'animal', energy: 70 })))).toBe('boneBreaker');
+    expect(chosen(opened(withEnergy(fight({ turn: 'animal' }), 70)))).toBe('boneBreaker');
     expect(chosen(fight({}, false, 'second'))).toBe('fold');
-    expect(chosen(opened(fight({ turn: 'animal', energy: 70 }, false, 'second')))).toBe('dive');
+    expect(chosen(opened(withEnergy(fight({ turn: 'animal' }, false, 'second'), 70)))).toBe('dive');
   });
 
   it('attacks when there is not enough energy to open and break', () => {
-    expect(chosen(fight({ energy: 74 }))).toBe('attack');
+    // Two bars: the human needs 30 and the animal 45.
+    expect(chosen(withEnergy(fight(), 30, 45))).toBe('slow');
+    expect(chosen(withEnergy(fight(), 29, 100))).toBe('attack');
+    expect(chosen(withEnergy(fight(), 100, 44))).toBe('attack');
+    // One bar against a boss: 75 for both.
+    expect(chosen(withEnergy(fight({}, true), 74))).toBe('attack');
     expect(chosen(fight({ turn: 'animal' }))).toBe('attack');
   });
 
   it('stops the big attack of a boss on rounds 3 and 6', () => {
-    expect(chosen(fight({ round: 3, energy: 60 }, true))).toBe('stop');
-    expect(chosen(fight({ round: 6, energy: 100 }, true, 'second'))).toBe('collapse');
-    expect(chosen(fight({ round: 3, energy: 59 }, true))).toBe('slow');
+    expect(chosen(withEnergy(fight({ round: 3 }, true), 60))).toBe('stop');
+    expect(chosen(withEnergy(fight({ round: 6 }, true, 'second'), 100))).toBe('collapse');
+    expect(chosen(withEnergy(fight({ round: 3 }, true), 59))).toBe('slow');
   });
 
   it('saves energy in the round before a big attack', () => {
-    expect(chosen(fight({ round: 2, energy: 100 }, true))).toBe('attack');
-    expect(chosen(opened(fight({ round: 2, turn: 'animal', energy: 90 }, true)))).toBe('attack');
-    expect(chosen(opened(fight({ round: 2, turn: 'animal', energy: 95 }, true)))).toBe('boneBreaker');
+    expect(chosen(withEnergy(fight({ round: 2 }, true), 100))).toBe('attack');
+    expect(chosen(opened(withEnergy(fight({ round: 2, turn: 'animal' }, true), 84)))).toBe('attack');
+    expect(chosen(opened(withEnergy(fight({ round: 2, turn: 'animal' }, true), 85)))).toBe('boneBreaker');
   });
 
   it('knows only what a player can know: the plan of the enemy changes nothing', () => {
@@ -55,19 +61,19 @@ describe('food in a boss fight', () => {
   const bag = { honeyBread: 1, mintTea: 1 };
 
   it('the smart player eats when a hero is below half, but never instead of a stop', () => {
-    const hurt = fight({ round: 2, energy: 100, bag }, true);
+    const hurt = withEnergy(fight({ round: 2, bag }, true), 100);
     hurt.animal.health = 30;
     expect(smart(hurt, random)).toEqual({ type: 'item', item: 'honeyBread', target: 'animal' });
     expect(chosen({ ...hurt, round: 3 })).toBe('stop');
   });
 
   it('the animal drinks tea when energy is low', () => {
-    const low = fight({ round: 1, turn: 'animal', energy: 40, bag }, true);
+    const low = withEnergy(fight({ round: 1, turn: 'animal', bag }, true), 40);
     expect(smart(low, random)).toMatchObject({ item: 'mintTea' });
   });
 
   it('a player who is still learning does not see the big attack coming', () => {
-    expect(stillLearning(fight({ round: 3, energy: 100 }, true), random)).toEqual({ type: 'skill', skill: 'slow' });
+    expect(stillLearning(withEnergy(fight({ round: 3 }, true), 100), random)).toEqual({ type: 'skill', skill: 'slow' });
   });
 });
 
@@ -84,7 +90,7 @@ describe('the simulator', () => {
       seen.add(choice.type === 'skill' ? choice.skill : choice.type);
     }
     expect([...seen].sort()).toEqual(['attack', 'slow', 'stop']);
-    expect(careless(fight({ energy: 10 }), random)).toEqual({ type: 'attack' });
+    expect(careless(withEnergy(fight(), 10), random)).toEqual({ type: 'attack' });
   });
 
   it('the same seed gives the same fight', () => {

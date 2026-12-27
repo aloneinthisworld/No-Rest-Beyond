@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { canChoose, step } from '../src/combat/step';
 import type { Choice, FightEvent, FightState } from '../src/combat/types';
+import { withEnergy } from './energy';
 
 const ATTACK: Choice = { type: 'attack' };
 const SLOW: Choice = { type: 'skill', skill: 'slow' };
@@ -38,10 +39,9 @@ function play(start: FightState, ...choices: Choice[]) {
 const attackRounds = (rounds: number): Choice[] => Array(rounds * 2).fill(ATTACK);
 
 describe('a boss', () => {
-  it('has 3.5 times the health of a normal enemy', () => {
-    // 85 x 3.5 is 297.5, and health is a whole number.
-    expect(bossFight().enemy.health).toBe(298);
-    expect(bossFight().enemy.maxHealth).toBe(298);
+  it('has 4 times the health of a normal enemy', () => {
+    expect(bossFight().enemy.health).toBe(340);
+    expect(bossFight().enemy.maxHealth).toBe(340);
   });
 
   it('hits 1.5 times as hard, and 2.4 times harder again on turns 3, 6 and 9', () => {
@@ -97,18 +97,17 @@ describe('Stop', () => {
     expect(state.enemy.plan).toEqual({ type: 'nothing' });
   });
 
-  it('costs 60 energy and makes the enemy Open', () => {
+  it('costs 60 of the 200 energy and makes the enemy Open', () => {
     const { state, events } = play(bossFight(), STOP);
-    expect(state.energy).toBe(40);
+    expect([state.human.energy, state.animal.energy]).toEqual([140, 140]);
     expect(state.enemy.open).toBe(true);
     expect(events).toEqual([{ type: 'stopped' }, { type: 'open' }]);
-    expect(canChoose({ ...bossFight(), energy: 59 }, STOP)).toBe(false);
+    expect(canChoose(withEnergy(bossFight(), 59), STOP)).toBe(false);
   });
 
-  it('a Break after Stop does double damage', () => {
-    // Stop leaves 40 energy, so the Break comes one round later.
-    const { hits } = play(bossFight(), STOP, ATTACK, ATTACK, BONE_BREAKER);
-    expect(hits('animal')).toEqual([11, 52]);
+  it('a Break after Stop does double damage, also in the same round', () => {
+    const { hits } = play(bossFight(), STOP, BONE_BREAKER);
+    expect(hits('animal')).toEqual([52]);
   });
 
   it('works on a normal enemy too', () => {
