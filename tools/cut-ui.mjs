@@ -1,8 +1,8 @@
-// Cuts the pieces of the painted interface kit out of their two sheets.
+// Cuts the pieces of the painted interface kit and the skill icons out of their sheets.
 //
-//   npm run cut-ui -- "path/to/folder"     the folder with ui_stone_sheet.png and ui_button_sheet.png
+//   npm run cut-ui -- "path/to/folder"     the folder with the painted sheets
 //
-// The numbers are places on those two sheets. A new sheet needs new numbers.
+// The numbers are places on those sheets. A new sheet needs new numbers.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +38,21 @@ const SHEETS = {
   },
 };
 
+/** The squares have their own dark ground, so nothing is cut away, only their outermost dots. */
+const ICONS = {
+  ui_icons_first: {
+    size: [1774, 887],
+    side: 286,
+    scale: 0.5,
+    lefts: [68, 407, 746, 1084, 1421],
+    tops: [93, 495],
+    names: [
+      ['bite_rose', 'shake_rose', 'bark_rose', 'happydance_rose', 'bonebreaker_rose'],
+      ['timecut_viktor', 'slow_viktor', 'tinker_viktor', 'borrowedsecond_viktor', 'stop_viktor'],
+    ],
+  },
+};
+
 /** A part of a picture, smaller. Every new dot is the average of the old dots under it. */
 export function crop({ width, data }, [left, top, right, bottom], scale) {
   const size = { width: Math.round((right - left) * scale), height: Math.round((bottom - top) * scale) };
@@ -62,6 +77,11 @@ export function crop({ width, data }, [left, top, right, bottom], scale) {
   return { ...size, data: out };
 }
 
+function save(folder, name, picture) {
+  writeFileSync(join(folder, `${name}.png`), encodePng(picture));
+  console.log(`${name}: ${picture.width} x ${picture.height}`);
+}
+
 function main([folder = 'art/raw/ui']) {
   const to = fileURLToPath(new URL('../public/art/', import.meta.url));
   for (const [name, { file = name, box, scale, pieces }] of Object.entries(SHEETS)) {
@@ -73,9 +93,18 @@ function main([folder = 'art/raw/ui']) {
       moved[2] = Math.min(moved[2], image.width);
       moved[3] = Math.min(moved[3], image.height);
       const cut = crop(image, moved, scale);
-      writeFileSync(join(to, `${piece}.png`), encodePng(cut));
-      console.log(`${piece}: ${cut.width} x ${cut.height}`);
+      save(to, piece, cut);
     }
+  }
+  for (const [file, { size, side, scale, lefts, tops, names }] of Object.entries(ICONS)) {
+    const sheet = decodePng(readFileSync(join(folder, `${file}.png`)));
+    if (sheet.width !== size[0] || sheet.height !== size[1]) throw new Error(`${file} is another drawing. Measure it again.`);
+    names.forEach((row, r) =>
+      row.forEach((name, c) => {
+        const [left, top] = [lefts[c], tops[r]];
+        save(to, `icon_${name}`, crop(sheet, [left, top, left + side, top + side], scale));
+      }),
+    );
   }
 }
 

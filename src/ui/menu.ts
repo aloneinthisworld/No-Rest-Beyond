@@ -8,7 +8,7 @@ import { HERO_NAMES, MENU_TEXTS } from '../data/texts';
 import { choiceFor, whoNeedsEnergy, whoNeedsFood } from './buttons';
 import type { ButtonId } from './buttons';
 import { COLORS, fillBox, text } from './draw';
-import { panel } from './kit';
+import { icon as drawIcon, panel } from './kit';
 import { isInside } from './screen';
 import type { Box, Point } from './screen';
 
@@ -21,6 +21,8 @@ export interface MenuEntry {
   effect: string;
   /** On the right: the cost, or how many are left. */
   side: string;
+  /** The name of the painted icon, or null while this kind of entry has none. */
+  icon: string | null;
   choice: Choice;
   /** Why it cannot be used now, or null. */
   refusal: string | null;
@@ -32,11 +34,13 @@ export const MENU_SIZE = 5;
 const ROW_HEIGHT = 70;
 // The energy bars below the list and the enemy on the right both stay visible.
 const LEFT = 14;
-const WIDTH = 560;
+const WIDTH = 620;
 const BOTTOM = 388;
 const PADDING = 26;
 /** The frame reaches this far over the first and the last row. */
 const FRAME = 6;
+const ICON = 54;
+const ICON_GAP = 14;
 
 export function isMenu(button: ButtonId): button is MenuId {
   return button === 'skill' || button === 'spell' || button === 'item';
@@ -59,10 +63,16 @@ function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
         name,
         effect,
         side: MENU_TEXTS.cost(energy),
+        icon: iconName(id),
         choice,
         refusal: missing > 0 ? MENU_TEXTS.missing(missing) : whyNot(state, choice),
       };
     });
+}
+
+/** Like icon_bonebreaker_rose: the skill and its hero. */
+export function iconName(skill: SkillId): string {
+  return `icon_${skill.toLowerCase()}_${SKILLS[skill].hero}`;
 }
 
 function itemEntries(state: FightState): MenuEntry[] {
@@ -77,6 +87,7 @@ function itemEntries(state: FightState): MenuEntry[] {
         name: ITEMS[id].name,
         effect: ITEMS[id].effect(who),
         side: MENU_TEXTS.left(state.bag[id]),
+        icon: null,
         choice,
         refusal: whyNot(state, choice),
       };
@@ -105,14 +116,21 @@ export function drawMenu(ctx: CanvasRenderingContext2D, entries: MenuEntry[]): v
   if (entries.length === 0) return;
   const top = rowBox(0, entries.length);
   panel(ctx, { ...top, y: top.y - FRAME, height: entries.length * ROW_HEIGHT + 2 * FRAME });
-  entries.forEach(({ name, effect, side, refusal }, row) => {
+  entries.forEach(({ name, effect, side, icon, refusal }, row) => {
     const box = rowBox(row, entries.length);
     const usable = refusal === null;
     const color = usable ? COLORS.bone : COLORS.dim;
-    const left = box.x + PADDING;
+    const start = box.x + PADDING;
+    const left = icon ? start + ICON + ICON_GAP : start;
     const right = box.x + box.width - PADDING;
 
-    if (row > 0) fillBox(ctx, { x: left, y: box.y, width: right - left, height: 1 }, COLORS.edge);
+    if (row > 0) fillBox(ctx, { x: start, y: box.y, width: right - start, height: 1 }, COLORS.edge);
+    if (icon) {
+      ctx.save();
+      if (!usable) ctx.globalAlpha = 0.45;
+      drawIcon(ctx, { x: start, y: box.y + (box.height - ICON) / 2, width: ICON, height: ICON }, icon);
+      ctx.restore();
+    }
     text(ctx, name, left, box.y + 24, 25, color, 'left');
     text(ctx, effect, left, box.y + 51, 18, color, 'left');
     text(ctx, side, right, box.y + 24, 20, color, 'right');
