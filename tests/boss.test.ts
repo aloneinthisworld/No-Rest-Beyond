@@ -44,10 +44,10 @@ describe('a boss', () => {
     expect(bossFight().enemy.maxHealth).toBe(255);
   });
 
-  it('hits 1.9 times as hard, and 2.4 times harder again on turns 3, 6 and 9', () => {
-    // 8 x 1.9 is 15.2, and 15.2 x 2.4 is 36.5.
+  it('hits 2.15 times as hard, and 2.4 times harder again on turns 3, 6 and 9', () => {
+    // 8 x 2.15 is 17.2, and 17.2 x 2.4 is 41.3.
     const { hits } = play(bossFight(), ...attackRounds(9));
-    expect(hits('enemy')).toEqual([15, 15, 36, 15, 15, 36, 15, 15, 36]);
+    expect(hits('enemy')).toEqual([17, 17, 41, 17, 17, 41, 17, 17, 41]);
   });
 
   it('plans the big attack before the heroes choose, and always does what it planned', () => {
@@ -66,7 +66,7 @@ describe('a boss', () => {
 
   it('Slow halves the big attack', () => {
     const { hits } = play(bossFight(), ...attackRounds(2), SLOW, ATTACK);
-    expect(hits('enemy')).toEqual([15, 15, 18]);
+    expect(hits('enemy')).toEqual([17, 17, 21]);
   });
 });
 
@@ -82,14 +82,14 @@ describe('a normal enemy', () => {
 describe('Stop', () => {
   it('cancels the big attack of turn 3', () => {
     const { hits, events, state } = play(bossFight(), ...attackRounds(2), STOP, ATTACK);
-    expect(hits('enemy')).toEqual([15, 15]);
+    expect(hits('enemy')).toEqual([17, 17]);
     expect(events.some((e) => e.type === 'bigAttack')).toBe(false);
     expect(state.round).toBe(4);
   });
 
   it('the cancelled attack does not come later', () => {
     const { hits } = play(bossFight(), ...attackRounds(2), STOP, ATTACK, ...attackRounds(3));
-    expect(hits('enemy')).toEqual([15, 15, 15, 15, 36]);
+    expect(hits('enemy')).toEqual([17, 17, 17, 17, 41]);
   });
 
   it('changes the plan at once', () => {

@@ -41,8 +41,13 @@ export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
 
 /** Damage goes up or down by at most this share. */
 export const VARIATION = 0.15;
-/** A critical hit of an enemy takes away at most this share of a hero's full health. */
-export const CRITICAL = { base: 0.03, perAgility: 0.004, times: 1.5, enemyLimit: 0.5 };
+export const CRITICAL = { base: 0.03, perAgility: 0.004, times: 1.5 };
+
+/**
+ * One attack of an enemy takes away at most this share of a hero's full health.
+ * Only a critical hit can break the limit, with this small chance.
+ */
+export const HIT_LIMIT = { share: 0.51, breakChance: 0.02 };
 
 export const ENEMY = {
   healthBase: 55,
@@ -54,8 +59,7 @@ export const ENEMY = {
   agilityPerLevel: 1.5,
 };
 
-/** A big attack without a critical hit can take away more than half of the health. That is intended. */
-export const BOSS = { healthTimes: 3, damageTimes: 1.9, bigAttackEvery: 3, bigAttackTimes: 2.4 };
+export const BOSS = { healthTimes: 3, damageTimes: 2.15, bigAttackEvery: 3, bigAttackTimes: 2.4 };
 
 /**
  * How a boss is measured and tested: the heroes are lower than the boss and carry this food.
