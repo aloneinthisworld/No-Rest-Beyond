@@ -14,6 +14,7 @@ import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
+import { createPictures, loadPicture } from './ui/pictures';
 import { GAME_WIDTH, fitScreen, isInside, toGame } from './ui/screen';
 import { addEvents, isPlaying, isWaiting, newShow, skip, tick } from './ui/show';
 import { drawTitle } from './ui/title';
@@ -36,6 +37,7 @@ let show = newShow();
 let nextFrame = 0;
 let lastFrame = 0;
 const settings = loadSettings();
+const pictures = createPictures(loadPicture, () => draw());
 
 /** Draws once, and keeps drawing only while something moves. */
 function draw(): void {
@@ -48,7 +50,7 @@ function draw(): void {
   const speed = settings.fast ? FEEL.fastTimes : 1;
   show = isPlaying(show) ? tick(show, (now - lastFrame) * speed) : show;
   lastFrame = now;
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures);
   if (isPlaying(show)) nextFrame = requestAnimationFrame(draw);
 }
 

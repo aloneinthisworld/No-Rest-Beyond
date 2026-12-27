@@ -9,6 +9,7 @@ import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
 import type { Settings } from '../save/settings';
 import { drawNumber } from './numbers';
+import type { Picture, Pictures } from './pictures';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
 import { isWaiting, looksOf, shakeAt, shownState } from './show';
@@ -16,8 +17,12 @@ import type { Show } from './show';
 
 const GROUND = 384;
 const LYING_HEIGHT = 26;
+/** Every fighter with a picture is this tall. */
+const PICTURE_HEIGHT = 200;
+/** A fallen fighter with a picture fades. A rectangle lies down. */
+const FALLEN_ALPHA = 0.3;
 
-/** Where everyone stands. Feet are on the ground line. */
+/** Where everyone stands without a picture. Feet are on the ground line. */
 const BODIES: Record<Side | 'enemy', Box> = {
   human: { x: 90, y: GROUND - 190, width: 80, height: 190 },
   animal: { x: 250, y: GROUND - 120, width: 160, height: 120 },
@@ -40,6 +45,7 @@ export function drawFight(
   menu: MenuEntry[] | null,
   show: Show,
   settings: Settings,
+  pictures: Pictures = () => null,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   const state = shownState(show, fight);
@@ -49,9 +55,9 @@ export function drawFight(
   ctx.save();
   ctx.translate(shake.x, shake.y);
   fillBox(ctx, { x: -FEEL.shake, y: GROUND, width: GAME_WIDTH + 2 * FEEL.shake, height: 3 }, COLORS.ground);
-  drawHero(ctx, state, 'human', show);
-  drawHero(ctx, state, 'animal', show);
-  drawEnemy(ctx, state, show);
+  drawHero(ctx, state, 'human', show, pictures);
+  drawHero(ctx, state, 'animal', show, pictures);
+  drawEnemy(ctx, state, show, pictures);
   if (isSnorting(state) && !isWaiting(show)) PUFFS.forEach((puff) => fillBox(ctx, puff, COLORS.breath));
   ctx.restore();
 
@@ -67,9 +73,9 @@ export function drawFight(
     drawNumbers(ctx, show);
     if (menu) drawMenu(ctx, menu);
   } else {
-    text(ctx, FIGHT_TEXTS[state.result], GAME_WIDTH / 2, 138, 56, COLORS.open);
+    text(ctx, FIGHT_TEXTS[state.result], middleOf(AGAIN_BOX), 138, 56, COLORS.open);
     const reward = rewardLine(state);
-    if (reward) text(ctx, reward, GAME_WIDTH / 2, 184, 24, COLORS.open);
+    if (reward) text(ctx, reward, middleOf(AGAIN_BOX), 184, 24, COLORS.open);
     button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
     button(ctx, BACK_BOX, FIGHT_TEXTS.back, true);
     drawNumbers(ctx, show);
@@ -108,30 +114,56 @@ function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
   });
 }
 
-function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side, show: Show): void {
+function drawHero(ctx: CanvasRenderingContext2D, state: FightState, side: Side, show: Show, pictures: Pictures): void {
   const hero: Hero = state[side];
   const { push, flash } = looksOf(show, side);
-  const body = pushed(BODIES[side], push);
-  drawBody(ctx, body, hero.health, flash ? COLORS.flash : COLORS[hero.id]);
+  const picture = pictures(`hero_${hero.id}_usual`);
+  const place = placeOf(BODIES[side], picture);
+  const body = pushed(place, push);
+  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], flash);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
-  drawName(ctx, BODIES[side], HERO_NAMES[hero.id], hero.health, hero.maxHealth);
+  drawName(ctx, place, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show): void {
+function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show, pictures: Pictures): void {
   const { enemy } = state;
   const { push, flash } = looksOf(show, 'enemy');
-  const body = pushed(BODIES.enemy, push);
-  drawBody(ctx, body, enemy.health, flash ? COLORS.flash : COLORS.enemy);
+  const picture = enemy.id && pictures(`enemy_${enemy.id.toLowerCase()}_idle`);
+  const place = placeOf(BODIES.enemy, picture);
+  const body = pushed(place, push);
+  drawBody(ctx, body, picture, enemy.health, COLORS.enemy, flash);
   if (enemy.open && enemy.health > 0) {
     outline(ctx, body);
     text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, COLORS.open);
   }
-  drawName(ctx, BODIES.enemy, enemy.name, enemy.health, enemy.maxHealth);
+  drawName(ctx, place, enemy.name, enemy.health, enemy.maxHealth);
 }
 
-function drawBody(ctx: CanvasRenderingContext2D, body: Box, health: number, color: string): void {
+/** A picture stands in the middle of the place of the rectangle, in its own shape. */
+function placeOf(body: Box, picture: Picture | null): Box {
+  if (!picture) return body;
+  const width = (PICTURE_HEIGHT * picture.width) / picture.height;
+  return { x: middleOf(body) - width / 2, y: GROUND - PICTURE_HEIGHT, width, height: PICTURE_HEIGHT };
+}
+
+function drawBody(
+  ctx: CanvasRenderingContext2D,
+  body: Box,
+  picture: Picture | null,
+  health: number,
+  color: string,
+  flash: boolean,
+): void {
+  if (picture) {
+    ctx.save();
+    if (health === 0) ctx.globalAlpha = FALLEN_ALPHA;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(flash ? picture.white : picture.image, body.x, body.y, body.width, body.height);
+    ctx.restore();
+    return;
+  }
   const lying = { ...body, y: GROUND - LYING_HEIGHT, height: LYING_HEIGHT };
-  fillBox(ctx, health > 0 ? body : lying, color);
+  fillBox(ctx, health > 0 ? body : lying, flash ? COLORS.flash : color);
 }
 
 function outline(ctx: CanvasRenderingContext2D, body: Box): void {
