@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { step } from '../src/combat/step';
-import { BUTTONS, SPEED_BOX, buttonAt, buttonBox, whoNeedsFood } from '../src/ui/buttons';
+import { AGAIN_BOX, BACK_BOX, BUTTONS, SPEED_BOX, buttonAt, buttonBox, whoNeedsFood } from '../src/ui/buttons';
 import { describe as say } from '../src/ui/describe';
 import { GAME_HEIGHT, GAME_WIDTH, fitScreen, toGame } from '../src/ui/screen';
 
@@ -65,4 +65,12 @@ describe('the words on screen', () => {
       'The enemy hits Viktor for 4.',
     ]);
   });
+});
+
+it('the buttons after a fight cover neither the animal nor the enemy', () => {
+  // Dexter is the widest: 505 x 400, drawn 200 tall around 330. The enemy begins at 670.
+  for (const box of [AGAIN_BOX, BACK_BOX]) {
+    expect(box.x).toBeGreaterThan(330 + 505 / 4);
+    expect(box.x + box.width).toBeLessThan(670);
+  }
 });

@@ -31,8 +31,8 @@ export const SPEED_BOX: Box = { x: 846, y: 14, width: 100, height: HEIGHT };
 
 /** After a fight, between the heroes and the enemy, away from the five buttons so that a fast
  *  second tap does not start a new fight. */
-export const AGAIN_BOX: Box = { x: 430, y: 214, width: 220, height: HEIGHT };
-export const BACK_BOX: Box = { x: 430, y: 308, width: 220, height: HEIGHT };
+export const AGAIN_BOX: Box = { x: 464, y: 214, width: 196, height: HEIGHT };
+export const BACK_BOX: Box = { x: 464, y: 308, width: 196, height: HEIGHT };
 
 export function buttonBox(index: number): Box {
   return { x: GAP + index * (WIDTH + GAP), y: TOP, width: WIDTH, height: HEIGHT };
