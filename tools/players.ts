@@ -12,6 +12,10 @@ export type Player = (state: FightState, random: Random) => Choice;
 
 /** One tea is worth more than an Attack when a hero has this much energy or less. */
 const TEA_BELOW = 60;
+/** Healing for both is worth a turn when the weaker hero has this share of health or less. */
+const DANCE_BELOW = 0.6;
+/** How a player meets an enemy for the first time: eats late, and often just attacks. */
+const FIRST_TRY = { eatsBelow: 0.35, usesSkill: 0.7, choosesStop: 0.35 };
 const ATTACK: Choice = { type: 'attack' };
 const IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -40,10 +44,39 @@ export const smart: Player = (state) => think(state, true);
 /** Plays just as well, but does not know the enemy yet: not the rhythm, and not what a snort means. */
 export const stillLearning: Player = (state) => think(state, false);
 
+/**
+ * A person who meets this enemy for the first time. Knows what the buttons do, but wastes energy,
+ * uses the stop at the wrong time and eats late. Real first tries looked like this.
+ */
+export const firstTry: Player = (state, random) => {
+  const { enemy, turn } = state;
+  const own = (kind: Skill['kind']): Choice[] =>
+    IDS.filter((id) => SKILLS[id].kind === kind && SKILLS[id].hero === state[turn].id)
+      .map((skill): Choice => ({ type: 'skill', skill }))
+      .filter((choice) => canChoose(state, choice));
+  const share = state[turn].health / state[turn].maxHealth;
+  const bread: Choice = { type: 'item', item: 'honeyBread', target: turn };
+  if (share < FIRST_TRY.eatsBelow && canChoose(state, bread)) return bread;
+  if (random() >= FIRST_TRY.usesSkill) return ATTACK;
+  const [dance] = own('heal');
+  if (dance && !enemy.open && lowestShare(state) <= DANCE_BELOW) return dance;
+  const [breaks] = own('break');
+  if (breaks) return breaks;
+  if (enemy.open) return ATTACK;
+  return own(random() < FIRST_TRY.choosesStop ? 'stop' : 'open')[0] ?? ATTACK;
+};
+
+/** The health of the weaker hero who still stands, from 0 to 1. */
+function lowestShare({ human, animal }: FightState): number {
+  return Math.min(...[human, animal].filter((h) => h.health > 0).map((h) => h.health / h.maxHealth));
+}
+
 function think(state: FightState, knowsAnswer: boolean): Choice {
   const pair = [state.human.id, state.animal.id];
+  const idOf = (kind: Skill['kind']) =>
+    IDS.find((skill) => SKILLS[skill].kind === kind && pair.includes(SKILLS[skill].hero));
   const find = (kind: Skill['kind']) => {
-    const id = IDS.find((skill) => SKILLS[skill].kind === kind && pair.includes(SKILLS[skill].hero))!;
+    const id = idOf(kind)!;
     return { choice: { type: 'skill', skill: id } as Choice, energy: SKILLS[id].energy };
   };
   const opener = find('open');
@@ -85,6 +118,11 @@ function think(state: FightState, knowsAnswer: boolean): Choice {
   }
   // Alone, the animal cannot wait for an opener.
   const breaks = (enemy.open || alone) && canSpend(breaker.energy);
+  const danceId = idOf('heal'); // Not every pair can heal yet.
+  if (danceId && !breaks && canSpend(SKILLS[danceId].energy)) {
+    const dance: Choice = { type: 'skill', skill: danceId };
+    if (lowestShare(state) <= DANCE_BELOW && canChoose(state, dance)) return dance;
+  }
   if (isHungry) return bread;
   if (!breaks && state[whoNeedsEnergy(state)].energy <= TEA_BELOW && canChoose(state, tea)) return tea;
   return breaks ? breaker.choice : ATTACK;

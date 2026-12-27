@@ -10,6 +10,7 @@ import {
   breakDamage,
   criticalChance,
   enemyAgility,
+  healAmount,
 } from '../data/balance';
 import { ITEMS } from '../data/items';
 import type { ItemId } from '../data/items';
@@ -17,6 +18,8 @@ import { SKILLS } from '../data/skills';
 import type { SkillId } from '../data/skills';
 import { REFUSALS } from '../data/texts';
 import type { Actor, Choice, FightEvent, FightState, Plan, Random, Side, StepResult } from './types';
+
+const SIDES = ['human', 'animal'] as const;
 
 /** The fight while one step is being played. */
 interface Play {
@@ -36,6 +39,7 @@ export function whyNot(state: FightState, choice: Choice): string | null {
       const hero = state[state.turn];
       if (skill.hero !== hero.id) return REFUSALS.notYours;
       if (skill.energy > hero.energy) return REFUSALS.energy(skill.energy - hero.energy);
+      if (skill.kind === 'heal' && !SIDES.some((side) => canBeHealed(state, side))) return REFUSALS.fullHealth;
       return null;
     }
     case 'item': {
@@ -88,6 +92,10 @@ function isStanding(state: FightState, side: Side): boolean {
   return state[side].health > 0;
 }
 
+function canBeHealed(state: FightState, side: Side): boolean {
+  return isStanding(state, side) && state[side].health < state[side].maxHealth;
+}
+
 function win(play: Play): void {
   play.state.result = 'won';
   play.events.push({ type: 'won' });
@@ -95,7 +103,7 @@ function win(play: Play): void {
 }
 
 function standUp({ state, events }: Play): void {
-  for (const side of ['human', 'animal'] as const) {
+  for (const side of SIDES) {
     if (isStanding(state, side)) continue;
     state[side].health = STAND_UP_HEALTH;
     events.push({ type: 'standsUp', who: side });
@@ -151,10 +159,23 @@ function useSkill(play: Play, id: SkillId): void {
       hit(play, turn, 'enemy', breakDamage(state[turn].stats[skill.stat]) * times);
       return;
     }
+    case 'heal': {
+      const amount = healAmount(state[turn].stats[skill.stat], state[turn].level);
+      for (const side of SIDES) if (canBeHealed(state, side)) heal(play, side, amount);
+      return;
+    }
   }
 }
 
-function useItem({ state, events }: Play, id: ItemId, to: Side): void {
+function heal({ state, events }: Play, to: Side, amount: number): void {
+  const target = state[to];
+  const before = target.health;
+  target.health = Math.min(target.maxHealth, before + Math.round(amount));
+  events.push({ type: 'heal', to, amount: target.health - before });
+}
+
+function useItem(play: Play, id: ItemId, to: Side): void {
+  const { state, events } = play;
   const item = ITEMS[id];
   state.bag[id] -= 1;
   const target = state[to];
@@ -164,9 +185,7 @@ function useItem({ state, events }: Play, id: ItemId, to: Side): void {
     events.push({ type: 'energy', to, amount: target.energy - energy });
     return;
   }
-  const before = target.health;
-  target.health = Math.min(target.maxHealth, before + Math.round(target.maxHealth * item.heals));
-  events.push({ type: 'heal', to, amount: target.health - before });
+  heal(play, to, target.maxHealth * item.heals);
 }
 
 function enemyActs(play: Play): void {

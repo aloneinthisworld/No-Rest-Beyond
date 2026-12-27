@@ -37,6 +37,8 @@ export const HEALTH = { base: 45, perStamina: 4, perLevel: 6 };
 export const STAND_UP_HEALTH = 1;
 export const ATTACK = { base: 4, perStat: 0.6 };
 export const SKILL = { base: 6, perStat: 1 };
+/** Healing for both heroes of a pair. */
+export const HEAL = { base: 12, perLevel: 2, perStat: 1 };
 export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
 
 /** Damage goes up or down by at most this share. */
@@ -107,6 +109,10 @@ export function skillDamage(stat: number, weapon = 0): number {
 
 export function breakDamage(stat: number, weapon = 0): number {
   return BREAK.base + BREAK.perStat * stat + weapon;
+}
+
+export function healAmount(stat: number, level: number): number {
+  return HEAL.base + HEAL.perLevel * level + HEAL.perStat * stat;
 }
 
 /** The chance of a critical hit, from 0 to 1. */

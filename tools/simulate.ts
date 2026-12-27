@@ -8,7 +8,7 @@ import { ENEMIES } from '../src/data/enemies';
 import { PAIRS } from '../src/data/pairs';
 import type { PairId } from '../src/data/pairs';
 import { HERO_NAMES } from '../src/data/texts';
-import { careless, stillLearning, smart } from './players';
+import { careless, firstTry, stillLearning, smart } from './players';
 import type { Player } from './players';
 
 export interface Result {
@@ -82,7 +82,7 @@ export function report(fights: number): string {
     );
     table(
       `${names}, bosses ${levelsBelow} levels higher, ${bag.honeyBread} honey bread and ${bag.mintTea} mint tea`,
-      [['careless', careless], ['still learning', stillLearning], ['knows the answer', smart]],
+      [['careless', careless], ['first try', firstTry], ['still learning', stillLearning], ['knows the answer', smart]],
       BOSS_LEVELS[pair].map((level) => bossSetup(pair, level)),
     );
   }
