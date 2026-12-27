@@ -81,6 +81,7 @@ Only for testing. They must not be in the final game:
 - The 1x / 2x speed button in a fight (SPEED_BOX, the setting "fast", key 6).
 - The Boss fight button on the title, and the button there that changes the pair.
 - The test page of the moves (moves.html, src/moves-page.ts, its line in vite.config.ts).
+- The depth test page (depth.html, src/depth-page.ts, src/ui/depth.ts, src/data/depth.ts, tests/depth.test.ts).
 
 ## Added by request: art style
 - Pictures always keep their proportions. Change only the height (src/data/sizes.ts); the width follows.
