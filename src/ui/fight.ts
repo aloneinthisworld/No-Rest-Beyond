@@ -1,9 +1,10 @@
 import { maxEnergy } from '../combat/step';
-import type { FightState, Hero, Side } from '../combat/types';
+import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
-import { ENEMY_HEIGHT, HERO_HEIGHTS } from '../data/sizes';
+import { HERO_SIZES } from '../data/sizes';
+import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
 import type { Breath } from './breath';
@@ -25,17 +26,19 @@ const LYING_HEIGHT = 26;
 /** A fallen fighter with a picture fades. A rectangle lies down. */
 const FALLEN_ALPHA = 0.3;
 
-/** Where everyone stands without a picture. Feet are on the ground line. */
-const BODIES: Record<Side | 'enemy', Box> = {
-  human: { x: 90, y: GROUND - 190, width: 80, height: 190 },
-  animal: { x: 250, y: GROUND - 120, width: 160, height: 120 },
-  enemy: { x: 670, y: GROUND - 170, width: 200, height: 170 },
-};
+/** The middle of everyone's place. Feet are on the ground line. */
+const MIDDLES: Record<Actor, number> = { human: 130, animal: 330, enemy: 770 };
+/** An enemy without a picture, and how tall one with a picture is. */
+const ENEMY_BODY: Size = { width: 200, height: 170 };
+const ENEMY_PICTURE_HEIGHT = 200;
 /** The energy bar of each hero, under their feet. */
 const ENERGY_BOXES: Record<Side, Box> = {
   human: { x: 65, y: 400, width: 130, height: 24 },
   animal: { x: 250, y: 400, width: 160, height: 24 },
 };
+
+/** Where the numbers begin to hop. */
+const NUMBER_Y: Record<Actor, number> = { human: 289, animal: 324, enemy: 299 };
 
 /** The snort before a charge: two puffs of breath in front of the enemy. */
 const PUFFS: Box[] = [
@@ -123,8 +126,7 @@ function drawEnergy(ctx: CanvasRenderingContext2D, state: FightState, show: Show
 
 function drawNumbers(ctx: CanvasRenderingContext2D, { landings, clock }: Show): void {
   for (const landing of landings) {
-    const body = BODIES[landing.on];
-    drawNumber(ctx, landing, { x: middleOf(body), y: body.y + body.height / 2 }, clock);
+    drawNumber(ctx, landing, { x: MIDDLES[landing.on], y: NUMBER_Y[landing.on] }, clock);
   }
 }
 
@@ -153,7 +155,7 @@ function drawHero(
   const hero: Hero = state[side];
   const { push, flash } = looksOf(show, side);
   const picture = pictures(`hero_${hero.id}_usual`);
-  const place = placeOf(BODIES[side], picture, HERO_HEIGHTS[hero.id]);
+  const place = standing(side, HERO_SIZES[hero.id]);
   const body = pushed(place, push);
   drawBody(ctx, body, picture, hero.health, COLORS[hero.id], flash, hero.health > 0 ? breathAt(hero.id, time) : STILL);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
@@ -164,7 +166,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
   const { enemy } = state;
   const { push, flash } = looksOf(show, 'enemy');
   const picture = enemy.id && pictures(`enemy_${enemy.id.toLowerCase()}_idle`);
-  const place = placeOf(BODIES.enemy, picture, ENEMY_HEIGHT);
+  const place = enemyPlace(picture);
   const body = pushed(place, push);
   drawBody(ctx, body, picture, enemy.health, COLORS.enemy, flash);
   if (enemy.open && enemy.health > 0) {
@@ -174,11 +176,15 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
   drawName(ctx, place, enemy.name, enemy.health, enemy.maxHealth);
 }
 
-/** A picture stands in the middle of the place of the rectangle, in its own shape. */
-function placeOf(body: Box, picture: Picture | null, height: number): Box {
-  if (!picture) return body;
-  const width = (height * picture.width) / picture.height;
-  return { x: middleOf(body) - width / 2, y: GROUND - height, width, height };
+function standing(who: Actor, { width, height }: Size): Box {
+  return { x: MIDDLES[who] - width / 2, y: GROUND - height, width, height };
+}
+
+/** Enemies keep the shape of their picture. */
+function enemyPlace(picture: Picture | null): Box {
+  if (!picture) return standing('enemy', ENEMY_BODY);
+  const height = ENEMY_PICTURE_HEIGHT;
+  return standing('enemy', { width: (height * picture.width) / picture.height, height });
 }
 
 function drawBody(
