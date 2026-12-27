@@ -1,3 +1,4 @@
+import { HERO_HEIGHTS } from '../src/data/sizes';
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { step } from '../src/combat/step';
@@ -68,9 +69,9 @@ describe('the words on screen', () => {
 });
 
 it('the buttons after a fight cover neither the animal nor the enemy', () => {
-  // Dexter is the widest: 505 x 400, drawn 200 tall around 330. The enemy begins at 670.
+  // The animal stands around 330, and Rose is the widest: 479 x 400. The enemy begins at 670.
   for (const box of [AGAIN_BOX, BACK_BOX]) {
-    expect(box.x).toBeGreaterThan(330 + 505 / 4);
+    expect(box.x).toBeGreaterThan(330 + (HERO_HEIGHTS.rose * 479) / 400 / 2);
     expect(box.x + box.width).toBeLessThan(670);
   }
 });

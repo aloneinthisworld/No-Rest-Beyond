@@ -3,6 +3,7 @@ import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
+import { ENEMY_HEIGHT, HERO_HEIGHTS } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
 import type { Breath } from './breath';
@@ -21,8 +22,6 @@ import type { Show } from './show';
 
 const GROUND = 384;
 const LYING_HEIGHT = 26;
-/** Every fighter with a picture is this tall. */
-const PICTURE_HEIGHT = 200;
 /** A fallen fighter with a picture fades. A rectangle lies down. */
 const FALLEN_ALPHA = 0.3;
 
@@ -154,7 +153,7 @@ function drawHero(
   const hero: Hero = state[side];
   const { push, flash } = looksOf(show, side);
   const picture = pictures(`hero_${hero.id}_usual`);
-  const place = placeOf(BODIES[side], picture);
+  const place = placeOf(BODIES[side], picture, HERO_HEIGHTS[hero.id]);
   const body = pushed(place, push);
   drawBody(ctx, body, picture, hero.health, COLORS[hero.id], flash, hero.health > 0 ? breathAt(hero.id, time) : STILL);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
@@ -165,7 +164,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
   const { enemy } = state;
   const { push, flash } = looksOf(show, 'enemy');
   const picture = enemy.id && pictures(`enemy_${enemy.id.toLowerCase()}_idle`);
-  const place = placeOf(BODIES.enemy, picture);
+  const place = placeOf(BODIES.enemy, picture, ENEMY_HEIGHT);
   const body = pushed(place, push);
   drawBody(ctx, body, picture, enemy.health, COLORS.enemy, flash);
   if (enemy.open && enemy.health > 0) {
@@ -176,10 +175,10 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
 }
 
 /** A picture stands in the middle of the place of the rectangle, in its own shape. */
-function placeOf(body: Box, picture: Picture | null): Box {
+function placeOf(body: Box, picture: Picture | null, height: number): Box {
   if (!picture) return body;
-  const width = (PICTURE_HEIGHT * picture.width) / picture.height;
-  return { x: middleOf(body) - width / 2, y: GROUND - PICTURE_HEIGHT, width, height: PICTURE_HEIGHT };
+  const width = (height * picture.width) / picture.height;
+  return { x: middleOf(body) - width / 2, y: GROUND - height, width, height };
 }
 
 function drawBody(

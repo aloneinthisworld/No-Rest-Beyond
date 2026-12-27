@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
+import { HERO_HEIGHTS } from '../src/data/sizes';
 import { drawFight } from '../src/ui/fight';
 import { createPictures } from '../src/ui/pictures';
 import type { Picture, Pictures } from '../src/ui/pictures';
@@ -20,11 +21,18 @@ function drawn(pictures?: Pictures): [string, ...unknown[]][] {
 
 const picture = { image: 'the picture', white: 'all white', width: 300, height: 400 } as unknown as Picture;
 
-it('Rose stands in the fight, 200 tall, with her feet on the ground line', () => {
+it('Rose stands in the fight with her feet on the ground line', () => {
   const log = drawn((name) => (name === 'hero_rose_usual' ? picture : null));
   const images = log.filter(([call]) => call === 'drawImage');
   expect(log).toContainEqual(['translate', 330, 384]);
-  expect(images).toEqual([['drawImage', 'the picture', -75, -200, 150, 200]]);
+  expect(images).toEqual([['drawImage', 'the picture', -51, -136, 102, 136]]);
+});
+
+it('the animals are about two thirds as tall as their humans', () => {
+  const { viktor, rose, soraya, dexter } = HERO_HEIGHTS;
+  expect(rose / viktor).toBeCloseTo(225 / 330, 2);
+  expect(dexter / soraya).toBeGreaterThan(0.6);
+  expect(dexter).toBeLessThan(rose);
 });
 
 it('a missing picture becomes the rectangle, for every fighter', () => {
