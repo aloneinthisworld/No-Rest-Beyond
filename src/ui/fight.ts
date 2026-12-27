@@ -2,10 +2,11 @@ import type { FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { FEEL } from '../data/feel';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
-import { BUTTONS, AGAIN_BOX, buttonBox } from './buttons';
+import { BUTTONS, AGAIN_BOX, SPEED_BOX, buttonBox } from './buttons';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
+import type { Settings } from '../save/settings';
 import { drawNumber } from './numbers';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box } from './screen';
@@ -30,13 +31,13 @@ export function drawFight(
   lines: string[],
   menu: MenuEntry[] | null,
   show: Show,
-  shakes: boolean,
+  settings: Settings,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   const state = shownState(show, fight);
 
   // Only the fighters and the ground shake. Words and buttons stay where they are.
-  const shake = shakes ? shakeAt(show) : { x: 0, y: 0 };
+  const shake = settings.shake ? shakeAt(show) : { x: 0, y: 0 };
   ctx.save();
   ctx.translate(shake.x, shake.y);
   fillBox(ctx, { x: -FEEL.shake, y: GROUND, width: GAME_WIDTH + 2 * FEEL.shake, height: 3 }, COLORS.ground);
@@ -45,6 +46,7 @@ export function drawFight(
   drawEnemy(ctx, state, show);
   ctx.restore();
 
+  button(ctx, SPEED_BOX, FIGHT_TEXTS.speed(settings.fast ? FEEL.fastTimes : 1), true);
   bar(ctx, ENERGY_BOX, state.energy, ENERGY.max, COLORS.energy);
   // The second line is the enemy's answer, so it waits until that has landed.
   const visible = isWaiting(show) ? lines.slice(0, 1) : lines;

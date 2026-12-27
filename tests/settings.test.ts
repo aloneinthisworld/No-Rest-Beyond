@@ -15,22 +15,22 @@ const broken = {
 };
 
 describe('the settings on this device', () => {
-  it('start with shake on, and remember when it is turned off', () => {
+  it('start with shake on and normal speed, and remember changes', () => {
     const device = memory();
-    expect(loadSettings(device)).toEqual({ shake: true });
-    saveSettings({ shake: false }, device);
-    expect(loadSettings(device)).toEqual({ shake: false });
+    expect(loadSettings(device)).toEqual({ shake: true, fast: false });
+    saveSettings({ shake: false, fast: true }, device);
+    expect(loadSettings(device)).toEqual({ shake: false, fast: true });
   });
 
-  it('still load from the first format', () => {
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":false}' }))).toEqual({ shake: false });
+  it('still load from the first format, which had no speed', () => {
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":false}' }))).toEqual({ shake: false, fast: false });
   });
 
   it('never stop the game when the device refuses or the text is damaged', () => {
-    expect(loadSettings(broken)).toEqual({ shake: true });
-    expect(() => saveSettings({ shake: false }, broken)).not.toThrow();
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{oops' }))).toEqual({ shake: true });
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': 'null' }))).toEqual({ shake: true });
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":"x"}' }))).toEqual({ shake: true });
+    expect(loadSettings(broken)).toEqual({ shake: true, fast: false });
+    expect(() => saveSettings({ shake: false, fast: true }, broken)).not.toThrow();
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{oops' }))).toEqual({ shake: true, fast: false });
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': 'null' }))).toEqual({ shake: true, fast: false });
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":"x"}' }))).toEqual({ shake: true, fast: false });
   });
 });

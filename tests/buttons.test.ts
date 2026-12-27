@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { step } from '../src/combat/step';
-import { BUTTONS, buttonAt, buttonBox, choiceFor } from '../src/ui/buttons';
+import { BUTTONS, SPEED_BOX, buttonAt, buttonBox, choiceFor } from '../src/ui/buttons';
 import { describe as say } from '../src/ui/describe';
 import { GAME_HEIGHT, GAME_WIDTH, fitScreen, toGame } from '../src/ui/screen';
 
@@ -23,6 +23,12 @@ describe('the five buttons', () => {
       expect(box.y + box.height).toBeLessThanOrEqual(GAME_HEIGHT);
       expect((box.height * phone.height) / GAME_HEIGHT).toBeGreaterThanOrEqual(48);
     });
+  });
+
+  it('leave room for the speed button, which is as tall and on the screen', () => {
+    expect(SPEED_BOX.height).toBe(buttonBox(0).height);
+    expect(SPEED_BOX.x + SPEED_BOX.width).toBeLessThanOrEqual(GAME_WIDTH);
+    expect(SPEED_BOX.y + SPEED_BOX.height).toBeLessThan(buttonBox(0).y);
   });
 
   it('are found by a touch in their middle, and not by a touch above them', () => {

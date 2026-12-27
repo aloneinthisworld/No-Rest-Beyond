@@ -29,6 +29,7 @@ export const MENU_TEXTS = {
 };
 
 export const FIGHT_TEXTS = {
+  speed: (times: number) => `${times}x`,
   turn: (hero: string) => `${hero}'s turn`,
   enemy: 'Enemy',
   open: 'OPEN',
