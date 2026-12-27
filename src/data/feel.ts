@@ -9,6 +9,11 @@ export const FEEL = {
   pushTime: 140,
   /** How long the target stays white after the freeze. */
   flashTime: 40,
+  /** An animal looks wounded below this share of its health, and usual again above the other one. */
+  woundedBelow: 0.35,
+  usualAbove: 0.5,
+  /** The white flash that hides the change of the picture. */
+  moodFlash: 100,
   /** How far the screen shakes for a broken enemy and a big attack, and for how long. */
   shake: 10,
   shakeTime: 320,

@@ -3,7 +3,7 @@ import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
-import { HERO_SIZES } from '../data/sizes';
+import { heroSize, keepShape } from '../data/sizes';
 import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
@@ -13,6 +13,8 @@ import { describeLoss } from './describe';
 import { COLORS, bar, button, fillBox, text } from './draw';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
+import { USUAL, isChanging } from './mood';
+import type { Mood } from './mood';
 import type { Settings } from '../save/settings';
 import { drawNumber } from './numbers';
 import type { Picture, Pictures } from './pictures';
@@ -59,6 +61,8 @@ export function drawFight(
   pictures: Pictures = () => null,
   /** Milliseconds, for the breathing. */
   time = 0,
+  /** Only the animals have a wounded painting. */
+  animalMood: Mood = USUAL,
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   const state = shownState(show, fight);
@@ -68,8 +72,8 @@ export function drawFight(
   ctx.save();
   ctx.translate(shake.x, shake.y);
   fillBox(ctx, { x: -FEEL.shake, y: GROUND, width: GAME_WIDTH + 2 * FEEL.shake, height: 3 }, COLORS.ground);
-  drawHero(ctx, state, 'human', show, pictures, time);
-  drawHero(ctx, state, 'animal', show, pictures, time);
+  drawHero(ctx, state, 'human', show, pictures, time, null);
+  drawHero(ctx, state, 'animal', show, pictures, time, animalMood);
   drawEnemy(ctx, state, show, pictures);
   if (isSnorting(state) && !isWaiting(show)) PUFFS.forEach((puff) => fillBox(ctx, puff, COLORS.breath));
   ctx.restore();
@@ -152,13 +156,18 @@ function drawHero(
   show: Show,
   pictures: Pictures,
   time: number,
+  mood: Mood | null,
 ): void {
   const hero: Hero = state[side];
   const { push, flash } = looksOf(show, side);
-  const picture = pictures(`hero_${hero.id}_usual`);
-  const place = standing(side, HERO_SIZES[hero.id]);
+  const usual = pictures(`hero_${hero.id}_usual`);
+  // Asked for from the start, so that it is there when it is needed.
+  const wounded = mood && pictures(`hero_${hero.id}_wounded`);
+  const picture = (mood?.wounded && wounded) || usual;
+  const white = flash || (mood !== null && wounded !== null && isChanging(mood));
+  const place = standing(side, heroSize(hero.id, picture));
   const body = pushed(place, push);
-  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], flash, hero.health > 0 ? breathAt(hero.id, time) : STILL);
+  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], white, hero.health > 0 ? breathAt(hero.id, time) : STILL);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
   drawName(ctx, place, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
 }
@@ -184,8 +193,7 @@ function standing(who: Actor, { width, height }: Size): Box {
 /** Enemies keep the shape of their picture. */
 function enemyPlace(picture: Picture | null): Box {
   if (!picture) return standing('enemy', ENEMY_BODY);
-  const height = ENEMY_PICTURE_HEIGHT;
-  return standing('enemy', { width: (height * picture.width) / picture.height, height });
+  return standing('enemy', keepShape(ENEMY_PICTURE_HEIGHT, picture));
 }
 
 function drawBody(

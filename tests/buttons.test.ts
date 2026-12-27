@@ -1,4 +1,4 @@
-import { HERO_SIZES } from '../src/data/sizes';
+import { heroSize } from '../src/data/sizes';
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { step } from '../src/combat/step';
@@ -71,7 +71,7 @@ describe('the words on screen', () => {
 it('the buttons after a fight cover neither the animal nor the enemy', () => {
   // The animal stands around 330, and Rose is the widest. The enemy begins at 670.
   for (const box of [AGAIN_BOX, BACK_BOX]) {
-    expect(box.x).toBeGreaterThan(330 + HERO_SIZES.rose.width / 2);
+    expect(box.x).toBeGreaterThan(330 + heroSize('rose', null).width / 2);
     expect(box.x + box.width).toBeLessThan(670);
   }
 });

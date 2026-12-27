@@ -2,7 +2,7 @@
 import type { HeroId } from './data/balance';
 import { MOVES } from './data/moves';
 import type { MoveId } from './data/moves';
-import { HERO_SIZES } from './data/sizes';
+import { heroSize } from './data/sizes';
 import { HERO_NAMES, MOVE_PAGE_TEXTS } from './data/texts';
 import { breathAt } from './ui/breath';
 import { COLORS, fillBox, text } from './ui/draw';
@@ -29,7 +29,7 @@ function draw(): void {
   cancelAnimationFrame(nextFrame);
   const now = performance.now();
   const picture = pictures(`hero_${hero}_usual`);
-  const { width, height } = HERO_SIZES[hero];
+  const { width, height } = heroSize(hero, picture);
   const size = { width: width * SHRINK, height: height * SHRINK };
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
 

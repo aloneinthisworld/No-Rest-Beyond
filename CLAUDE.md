@@ -83,4 +83,5 @@ Only for testing. They must not be in the final game:
 - The test page of the moves (moves.html, src/moves-page.ts, its line in vite.config.ts).
 
 ## Added by request: art style
+- Pictures always keep their proportions. Change only the height (src/data/sizes.ts); the width follows.
 - Mature, dark, hand-painted fantasy. No pixel art, no visible dots, nothing childish.

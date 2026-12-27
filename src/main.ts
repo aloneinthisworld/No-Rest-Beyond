@@ -14,9 +14,10 @@ import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
+import { USUAL, nextMood } from './ui/mood';
 import { createPictures, loadPicture } from './ui/pictures';
 import { isInside, toGame } from './ui/screen';
-import { addEvents, isPlaying, isWaiting, newShow, skip, tick } from './ui/show';
+import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from './ui/show';
 import { openStage } from './ui/stage';
 import { drawTitle } from './ui/title';
 
@@ -37,6 +38,8 @@ let nextFrame = 0;
 let lastFrame = 0;
 /** The heroes breathe with this. It stands still while a hit freezes the picture. */
 let breathing = 0;
+/** Whether the animal looks usual or wounded. */
+let animalMood = USUAL;
 const settings = loadSettings();
 const pictures = createPictures(loadPicture, () => draw());
 
@@ -52,8 +55,9 @@ function draw(): void {
   show = isPlaying(show) ? tick(show, (now - lastFrame) * speed) : show;
   // At most a tenth of a second, so that nobody jumps when the player comes back to the game.
   if (show.frozen === 0) breathing += Math.min(now - lastFrame, 100);
+  animalMood = nextMood(animalMood, shownState(show, fight).animal, now - lastFrame);
   lastFrame = now;
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures, breathing);
+  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures, breathing, animalMood);
   nextFrame = requestAnimationFrame(draw);
 }
 
@@ -74,6 +78,7 @@ function startFight(boss: boolean): void {
   lines = [];
   menu = null;
   show = newShow(fight.merged ? FEEL.mergeWait + FEEL.mergeTime : 0);
+  animalMood = USUAL;
   lastFrame = performance.now();
   draw();
 }
