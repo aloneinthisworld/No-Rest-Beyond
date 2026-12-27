@@ -77,6 +77,6 @@ describe('the simulator', () => {
   });
 
   it('prints one line for each pair, level and enemy', () => {
-    expect(report(5).split('\n').filter((line) => /^ *(1|5|10|15|20) /.test(line))).toHaveLength(20);
+    expect(report(5).split('\n').filter((line) => /^ *(1|5|10|15|20)  (normal|boss)/.test(line))).toHaveLength(20);
   });
 });
