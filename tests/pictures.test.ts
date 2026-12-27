@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
+import { HERO_SIZES } from '../src/data/sizes';
 import { drawFight } from '../src/ui/fight';
 import { createPictures } from '../src/ui/pictures';
 import type { Picture, Pictures } from '../src/ui/pictures';
@@ -20,9 +21,27 @@ function drawn(pictures?: Pictures): [string, ...unknown[]][] {
 
 const picture = { image: 'the picture', white: 'all white', width: 300, height: 400 } as unknown as Picture;
 
-it('Rose stands in the fight, 200 tall, with her feet on the ground line', () => {
-  const images = drawn((name) => (name === 'hero_rose_usual' ? picture : null)).filter(([call]) => call === 'drawImage');
-  expect(images).toEqual([['drawImage', 'the picture', 330 - 75, 384 - 200, 150, 200]]);
+it('Rose stands in the fight with her feet on the ground line', () => {
+  const log = drawn((name) => (name === 'hero_rose_usual' ? picture : null));
+  const images = log.filter(([call]) => call === 'drawImage');
+  expect(log).toContainEqual(['translate', 330, 384]);
+  expect(images).toEqual([['drawImage', 'the picture', -81.5, -136, 163, 136]]);
+});
+
+it('the animals are about two thirds as tall as their humans', () => {
+  const { viktor, rose, soraya, dexter } = HERO_SIZES;
+  expect(rose.height / viktor.height).toBeCloseTo(225 / 330, 2);
+  expect(dexter.height / soraya.height).toBeGreaterThan(0.6);
+  expect(dexter.height).toBeLessThan(rose.height);
+});
+
+it('the humans are nearly as wide as their animals, and nobody touches another', () => {
+  const { viktor, rose, soraya, dexter } = HERO_SIZES;
+  for (const [human, animal] of [[viktor, rose], [soraya, dexter]]) {
+    expect(human.width / animal.width).toBeGreaterThan(0.8);
+    expect(human.width / animal.width).toBeLessThan(1);
+    expect(130 + human.width / 2).toBeLessThan(330 - animal.width / 2);
+  }
 });
 
 it('a missing picture becomes the rectangle, for every fighter', () => {
