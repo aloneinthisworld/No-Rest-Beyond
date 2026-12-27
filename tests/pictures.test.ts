@@ -25,20 +25,20 @@ it('Rose stands in the fight with her feet on the ground line', () => {
   const log = drawn((name) => (name === 'hero_rose_usual' ? picture : null));
   const images = log.filter(([call]) => call === 'drawImage');
   expect(log).toContainEqual(['translate', 330, 384]);
-  expect(images).toEqual([['drawImage', 'the picture', -81.5, -136, 163, 136]]);
+  expect(images).toEqual([['drawImage', 'the picture', -97, -162, 194, 162]]);
 });
 
-it('the animals are a little over half as tall as their humans', () => {
+it('Rose reaches the belt of Viktor, and Dexter is a little smaller', () => {
   const { viktor, rose, soraya, dexter } = HERO_SIZES;
-  expect(rose.height / viktor.height).toBeCloseTo(0.54, 2);
+  expect(rose.height / viktor.height).toBeCloseTo(0.65, 2);
   expect(dexter.height / soraya.height).toBeGreaterThan(0.5);
   expect(dexter.height).toBeLessThan(rose.height);
 });
 
-it('the humans are nearly as wide as their animals, and nobody touches another', () => {
+it('the humans are less wide than their animals, and nobody touches another', () => {
   const { viktor, rose, soraya, dexter } = HERO_SIZES;
   for (const [human, animal] of [[viktor, rose], [soraya, dexter]]) {
-    expect(human.width / animal.width).toBeGreaterThan(0.8);
+    expect(human.width / animal.width).toBeGreaterThan(0.7);
     expect(human.width / animal.width).toBeLessThan(1);
     expect(130 + human.width / 2).toBeLessThan(330 - animal.width / 2);
   }
