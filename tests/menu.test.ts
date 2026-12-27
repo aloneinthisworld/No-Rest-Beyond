@@ -33,11 +33,9 @@ describe('the skill menu', () => {
     expect(menuEntries(viktorsTurn(), 'item').every((e) => e.icon === null)).toBe(true);
   });
 
-  it('has a painted icon for every skill of Rose and Viktor', () => {
+  it('has a painted icon for every skill', () => {
     const painted = Object.keys(import.meta.glob('../public/art/icon_*.png')).map((path) => path.split('/').pop());
-    for (const id of Object.keys(SKILLS) as SkillId[]) {
-      if (['rose', 'viktor'].includes(SKILLS[id].hero)) expect(painted).toContain(`${iconName(id)}.png`);
-    }
+    for (const id of Object.keys(SKILLS) as SkillId[]) expect(painted).toContain(`${iconName(id)}.png`);
   });
 
   it('never needs more than five rows, and every skill has one short sentence', () => {

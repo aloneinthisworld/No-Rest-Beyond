@@ -51,6 +51,17 @@ const ICONS = {
       ['timecut_viktor', 'slow_viktor', 'tinker_viktor', 'borrowedsecond_viktor', 'stop_viktor'],
     ],
   },
+  ui_icons_second: {
+    size: [1774, 887],
+    side: 286,
+    scale: 0.5,
+    lefts: [69, 407, 745, 1083, 1420],
+    tops: [93, 495],
+    names: [
+      ['scratch_dexter', 'shadowstep_dexter', 'gust_dexter', 'coolbreeze_dexter', 'dive_dexter'],
+      ['rift_soraya', 'fold_soraya', 'swap_soraya', 'window_soraya', 'collapse_soraya'],
+    ],
+  },
 };
 
 /** A part of a picture, smaller. Every new dot is the average of the old dots under it. */
