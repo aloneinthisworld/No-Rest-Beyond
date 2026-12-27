@@ -4,8 +4,8 @@ import { seededRandom } from '../src/combat/random';
 import type { FightState } from '../src/combat/types';
 import { PAIRS } from '../src/data/pairs';
 import type { PairId } from '../src/data/pairs';
-import { careless, smart } from '../tools/players';
-import { playFight, report, simulate } from '../tools/simulate';
+import { careless, newToBoss, smart } from '../tools/players';
+import { bossSetup, playFight, report, simulate } from '../tools/simulate';
 
 const fight = (changes: Partial<FightState> = {}, boss = false, pair: PairId = 'first'): FightState => ({
   ...createFight({ ...PAIRS[pair], level: 5, enemyLevel: 5, boss }),
@@ -51,6 +51,31 @@ describe('the smart player', () => {
   });
 });
 
+describe('food in a boss fight', () => {
+  const bag = { honeyBread: 1, mintTea: 1 };
+
+  it('the smart player eats when a hero is below half, but never instead of a stop', () => {
+    const hurt = fight({ round: 2, energy: 100, bag }, true);
+    hurt.animal.health = 30;
+    expect(smart(hurt, random)).toEqual({ type: 'item', item: 'honeyBread', target: 'animal' });
+    expect(chosen({ ...hurt, round: 3 })).toBe('stop');
+  });
+
+  it('the animal drinks tea when energy is low', () => {
+    const low = fight({ round: 1, turn: 'animal', energy: 40, bag }, true);
+    expect(smart(low, random)).toMatchObject({ item: 'mintTea' });
+  });
+
+  it('a player who is new to the boss does not see the big attack coming', () => {
+    expect(newToBoss(fight({ round: 3, energy: 100 }, true), random)).toEqual({ type: 'skill', skill: 'slow' });
+  });
+});
+
+it('knowing the rhythm of a boss helps a lot', () => {
+  const wins = (player: typeof smart) => simulate(bossSetup('first', 9), player, 300).wins;
+  expect(wins(smart)).toBeGreaterThan(wins(newToBoss) + 0.3);
+});
+
 describe('the simulator', () => {
   it('the careless player uses everything it can pay for', () => {
     const seen = new Set<string>();
@@ -76,7 +101,8 @@ describe('the simulator', () => {
     expect(good.healthLeft).toBeLessThanOrEqual(1);
   });
 
-  it('prints one line for each pair, level and enemy', () => {
-    expect(report(5).split('\n').filter((line) => /^ *(1|5|10|15|20)  (normal|boss)/.test(line))).toHaveLength(20);
+  it('prints a line for each ordinary level and each boss', () => {
+    const lines = report(5).split('\n').filter((line) => /^ *\d+ +\|/.test(line));
+    expect(lines).toHaveLength(2 * 5 + 6);
   });
 });

@@ -41,6 +41,9 @@ export function whyNot(state: FightState, choice: Choice): string | null {
     case 'item': {
       const target = state[choice.target];
       if (state.bag[choice.item] === 0) return REFUSALS.noneLeft;
+      if (ITEMS[choice.item].kind === 'drink') {
+        return state.energy === ENERGY.max ? REFUSALS.fullEnergy : null;
+      }
       if (target.health === 0) return REFUSALS.fallen;
       if (target.health === target.maxHealth) return REFUSALS.fullHealth;
       return null;
@@ -152,10 +155,17 @@ function useSkill(play: Play, id: SkillId): void {
 }
 
 function useItem({ state, events }: Play, id: ItemId, to: Side): void {
+  const item = ITEMS[id];
+  state.bag[id] -= 1;
+  if (item.kind === 'drink') {
+    const energy = state.energy;
+    addEnergy(state, item.energy);
+    events.push({ type: 'energy', amount: state.energy - energy });
+    return;
+  }
   const target = state[to];
   const before = target.health;
-  state.bag[id] -= 1;
-  target.health = Math.min(target.maxHealth, before + Math.round(target.maxHealth * ITEMS[id].heals));
+  target.health = Math.min(target.maxHealth, before + Math.round(target.maxHealth * item.heals));
   events.push({ type: 'heal', to, amount: target.health - before });
 }
 

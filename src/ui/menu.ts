@@ -1,22 +1,28 @@
 import { whyNot } from '../combat/step';
-import type { FightState } from '../combat/types';
+import type { Choice, FightState } from '../combat/types';
+import { ITEMS } from '../data/items';
+import type { ItemId } from '../data/items';
 import { SKILLS } from '../data/skills';
-import type { Skill, SkillId } from '../data/skills';
-import { MENU_TEXTS } from '../data/texts';
-import { choiceFor } from './buttons';
+import type { SkillId } from '../data/skills';
+import { HERO_NAMES, MENU_TEXTS } from '../data/texts';
+import { choiceFor, whoNeedsFood } from './buttons';
 import type { ButtonId } from './buttons';
 import { COLORS, fillBox, text } from './draw';
 import { isInside } from './screen';
 import type { Box, Point } from './screen';
 
-/** The two buttons that open a list instead of acting at once. */
-export type MenuId = 'skill' | 'spell';
+/** The buttons that open a list instead of acting at once. */
+export type MenuId = 'skill' | 'spell' | 'item';
 
 export interface MenuEntry {
-  id: SkillId;
-  skill: Skill;
-  /** The energy that is still missing. 0 when there is enough. */
-  missing: number;
+  name: string;
+  /** One short sentence. */
+  effect: string;
+  /** On the right: the cost, or how many are left. */
+  side: string;
+  choice: Choice;
+  /** Why it cannot be used now, or null. */
+  refusal: string | null;
 }
 
 export const MENU_SIZE = 5;
@@ -30,22 +36,51 @@ const BOTTOM = 394;
 const PADDING = 18;
 
 export function isMenu(button: ButtonId): button is MenuId {
-  return button === 'skill' || button === 'spell';
+  return button === 'skill' || button === 'spell' || button === 'item';
 }
 
 /** What the hero whose turn it is has under this button. */
 export function menuEntries(state: FightState, menu: MenuId): MenuEntry[] {
+  return menu === 'item' ? itemEntries(state) : skillEntries(state, menu);
+}
+
+function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
   const hero = state[state.turn].id;
   return (Object.keys(SKILLS) as SkillId[])
-    .map((id) => ({ id, skill: SKILLS[id] }))
-    .filter(({ skill }) => skill.hero === hero && skill.button === menu)
-    .map((entry) => ({ ...entry, missing: Math.max(0, entry.skill.energy - state.energy) }));
+    .filter((id) => SKILLS[id].hero === hero && SKILLS[id].button === menu)
+    .map((id) => {
+      const { name, effect, energy } = SKILLS[id];
+      const missing = energy - state.energy;
+      return {
+        name,
+        effect,
+        side: MENU_TEXTS.cost(energy),
+        choice: { type: 'skill', skill: id },
+        refusal: missing > 0 ? MENU_TEXTS.missing(missing) : null,
+      };
+    });
+}
+
+function itemEntries(state: FightState): MenuEntry[] {
+  const target = whoNeedsFood(state);
+  return (Object.keys(ITEMS) as ItemId[])
+    .filter((id) => state.bag[id] > 0)
+    .map((id) => {
+      const choice: Choice = { type: 'item', item: id, target };
+      return {
+        name: ITEMS[id].name,
+        effect: ITEMS[id].effect(HERO_NAMES[state[target].id]),
+        side: MENU_TEXTS.left(state.bag[id]),
+        choice,
+        refusal: whyNot(state, choice),
+      };
+    });
 }
 
 /** A menu button is usable when at least one entry under it is. */
 export function isButtonUsable(state: FightState, button: ButtonId): boolean {
-  if (isMenu(button)) return menuEntries(state, button).some(({ missing }) => missing === 0);
-  return whyNot(state, choiceFor(state, button)) === null;
+  if (isMenu(button)) return menuEntries(state, button).some(({ refusal }) => refusal === null);
+  return whyNot(state, choiceFor(button)) === null;
 }
 
 export function rowBox(row: number, count: number): Box {
@@ -61,9 +96,9 @@ export function rowAt(point: Point, count: number): number | null {
 }
 
 export function drawMenu(ctx: CanvasRenderingContext2D, entries: MenuEntry[]): void {
-  entries.forEach(({ skill, missing }, row) => {
+  entries.forEach(({ name, effect, side, refusal }, row) => {
     const box = rowBox(row, entries.length);
-    const usable = missing === 0;
+    const usable = refusal === null;
     const color = usable ? COLORS.bone : COLORS.dim;
     const left = box.x + PADDING;
     const right = box.x + box.width - PADDING;
@@ -72,9 +107,9 @@ export function drawMenu(ctx: CanvasRenderingContext2D, entries: MenuEntry[]): v
     ctx.strokeStyle = COLORS.edge;
     ctx.lineWidth = 2;
     ctx.strokeRect(box.x + 1, box.y + 1, box.width - 2, box.height - 2);
-    text(ctx, skill.name, left, box.y + 24, 25, color, 'left');
-    text(ctx, skill.effect, left, box.y + 51, 18, color, 'left');
-    text(ctx, MENU_TEXTS.cost(skill.energy), right, box.y + 24, 20, color, 'right');
-    if (!usable) text(ctx, MENU_TEXTS.missing(missing), right, box.y + 51, 18, COLORS.danger, 'right');
+    text(ctx, name, left, box.y + 24, 25, color, 'left');
+    text(ctx, effect, left, box.y + 51, 18, color, 'left');
+    text(ctx, side, right, box.y + 24, 20, color, 'right');
+    if (refusal) text(ctx, refusal, right, box.y + 51, 18, COLORS.danger, 'right');
   });
 }

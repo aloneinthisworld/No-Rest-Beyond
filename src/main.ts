@@ -2,6 +2,7 @@ import { createFight } from './combat/fight';
 import { seededRandom } from './combat/random';
 import { step, whyNot } from './combat/step';
 import type { Choice, FightState, Random } from './combat/types';
+import { BOSS_TEST } from './data/balance';
 import { FEEL } from './data/feel';
 import { PAIRS } from './data/pairs';
 import type { PairId } from './data/pairs';
@@ -20,6 +21,8 @@ import { drawTitle } from './ui/title';
 const stage = document.querySelector<HTMLDivElement>('#stage')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d')!;
+
+const TEST_BOSS_LEVEL = 4;
 
 /** Null while the title is shown. */
 let fight: FightState | null = null;
@@ -63,13 +66,13 @@ function resize(): void {
 
 function startFight(boss: boolean): void {
   random = seededRandom(Date.now());
-  // A test fight until real enemies arrive.
+  // Test fights until real enemies arrive.
   fight = createFight({
     ...PAIRS[pair],
-    level: 1,
-    enemyLevel: 1,
+    level: boss ? TEST_BOSS_LEVEL - BOSS_TEST.levelsBelow : 1,
+    enemyLevel: boss ? TEST_BOSS_LEVEL : 1,
     boss,
-    bag: { honeyBread: 2 },
+    bag: boss ? BOSS_TEST.bag : { honeyBread: 2, mintTea: 0 },
   });
   lines = [];
   menu = null;
@@ -80,22 +83,26 @@ function startFight(boss: boolean): void {
 function press(button: ButtonId): void {
   if (!fight) return;
   if (!isMenu(button)) {
-    choose(choiceFor(fight, button));
+    choose(choiceFor(button));
   } else if (menuEntries(fight, button).length > 0) {
     menu = button;
     draw();
   } else {
     const label = BUTTONS.find(({ id }) => id === button)!.label;
-    lines = [REFUSALS.nothingThere(HERO_NAMES[fight[fight.turn].id], label)];
+    lines = [
+      button === 'item'
+        ? REFUSALS.noneLeft
+        : REFUSALS.nothingThere(HERO_NAMES[fight[fight.turn].id], label),
+    ];
     draw();
   }
 }
 
-/** An entry that costs too much does nothing, and the list stays open. */
+/** An entry that cannot be used does nothing, and the list stays open. */
 function pressRow(row: number): void {
   if (!fight || !menu) return;
   const entry = menuEntries(fight, menu)[row];
-  if (entry?.missing === 0) choose({ type: 'skill', skill: entry.id });
+  if (entry?.refusal === null) choose(entry.choice);
 }
 
 function toggle(setting: 'shake' | 'fast'): void {

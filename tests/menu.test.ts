@@ -10,19 +10,19 @@ const rosesTurn = () => ({ ...viktorsTurn(), turn: 'animal' as const });
 
 describe('the skill menu', () => {
   it('shows only the skills of the hero whose turn it is, under the right button', () => {
-    expect(menuEntries(viktorsTurn(), 'spell').map((e) => e.id)).toEqual(['slow', 'stop']);
+    expect(menuEntries(viktorsTurn(), 'spell').map((e) => e.name)).toEqual(['Slow', 'Stop']);
     expect(menuEntries(viktorsTurn(), 'skill')).toEqual([]);
-    expect(menuEntries(rosesTurn(), 'skill').map((e) => e.id)).toEqual(['boneBreaker']);
+    expect(menuEntries(rosesTurn(), 'skill').map((e) => e.name)).toEqual(['Bone Breaker']);
     expect(menuEntries(rosesTurn(), 'spell')).toEqual([]);
   });
 
   it('shows how much energy is missing, and nothing when there is enough', () => {
     const missing = (energy: number) =>
-      menuEntries({ ...viktorsTurn(), energy }, 'spell').map((e) => e.missing);
-    expect(missing(100)).toEqual([0, 0]);
-    expect(missing(60)).toEqual([0, 0]);
-    expect(missing(45)).toEqual([0, 15]);
-    expect(missing(10)).toEqual([20, 50]);
+      menuEntries({ ...viktorsTurn(), energy }, 'spell').map((e) => e.refusal);
+    expect(missing(100)).toEqual([null, null]);
+    expect(missing(60)).toEqual([null, null]);
+    expect(missing(45)).toEqual([null, 'Needs 15 more']);
+    expect(missing(10)).toEqual(['Needs 20 more', 'Needs 50 more']);
   });
 
   it('never needs more than five rows, and every skill has one short sentence', () => {
@@ -41,6 +41,32 @@ describe('the skill menu', () => {
     expect(isButtonUsable({ ...viktorsTurn(), energy: 10 }, 'spell')).toBe(false);
     expect(isButtonUsable(viktorsTurn(), 'skill')).toBe(false);
     expect(isButtonUsable(viktorsTurn(), 'attack')).toBe(true);
+  });
+});
+
+describe('the list under Item', () => {
+  const withBag = (honeyBread: number, mintTea: number) => ({ ...viktorsTurn(), bag: { honeyBread, mintTea } });
+
+  it('shows what is in the bag, how many are left, and who gets the bread', () => {
+    const fight = withBag(4, 1);
+    fight.animal.health = 40;
+    const list = menuEntries({ ...fight, energy: 20 }, 'item');
+    expect(list.map((e) => [e.name, e.side, e.refusal])).toEqual([
+      ['Honey bread', '4 left', null],
+      ['Mint tea', '1 left', null],
+    ]);
+    expect(list[0].effect).toContain('Rose');
+    expect(list[0].choice).toEqual({ type: 'item', item: 'honeyBread', target: 'animal' });
+  });
+
+  it('leaves out what is used up, and says why something would be wasted', () => {
+    expect(menuEntries(withBag(0, 0), 'item')).toEqual([]);
+    expect(menuEntries(withBag(0, 2), 'item').map((e) => e.name)).toEqual(['Mint tea']);
+    expect(menuEntries(withBag(1, 1), 'item').map((e) => e.refusal)).toEqual([
+      'Already at full health.',
+      'Energy is already full.',
+    ]);
+    expect(isButtonUsable(withBag(1, 1), 'item')).toBe(false);
   });
 });
 

@@ -18,7 +18,7 @@ function newFight(changes: { boss?: boolean; bread?: number; viktor?: number; ro
     level: 1,
     enemyLevel: 1,
     boss: changes.boss,
-    bag: { honeyBread: changes.bread ?? 2 },
+    bag: { honeyBread: changes.bread ?? 2, mintTea: 1 },
   });
   fight.human.health = changes.viktor ?? 40;
   fight.animal.health = changes.rose ?? 40;
@@ -58,9 +58,21 @@ describe('Item', () => {
     expect(() => step(newFight({ bread: 0 }), eat('human'), middle)).toThrow();
   });
 
+  it('mint tea gives the pair 40 energy, up to 100, and uses the turn', () => {
+    const tea: Choice = { type: 'item', item: 'mintTea', target: 'human' };
+    const { state, events } = step({ ...newFight(), energy: 30 }, tea, middle);
+    expect(state.energy).toBe(70);
+    expect(state.bag).toEqual({ honeyBread: 2, mintTea: 0 });
+    expect(state.turn).toBe('animal');
+    expect(events).toEqual([{ type: 'energy', amount: 40 }]);
+    expect(step({ ...newFight(), energy: 85 }, tea, middle).events).toEqual([{ type: 'energy', amount: 15 }]);
+    expect(whyNot(newFight(), tea)).toBe('Energy is already full.');
+    expect(whyNot(state, tea)).toBe('The bag has none left.');
+  });
+
   it('a fight without a bag has no food', () => {
     const fight = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
-    expect(fight.bag.honeyBread).toBe(0);
+    expect(fight.bag).toEqual({ honeyBread: 0, mintTea: 0 });
   });
 });
 

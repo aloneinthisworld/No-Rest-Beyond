@@ -42,20 +42,13 @@ export function buttonAt(point: Point): ButtonId | null {
   return BUTTONS.find((_, index) => isInside(point, buttonBox(index)))?.id ?? null;
 }
 
-/** What a button does at once. Skill and Spell open a list instead, see menu.ts. */
-export function choiceFor(state: FightState, button: 'attack' | 'item' | 'flee'): Choice {
-  switch (button) {
-    case 'attack':
-      return { type: 'attack' };
-    case 'flee':
-      return { type: 'flee' };
-    case 'item':
-      return { type: 'item', item: 'honeyBread', target: whoNeedsFood(state) };
-  }
+/** What a button does at once. Skill, Spell and Item open a list instead, see menu.ts. */
+export function choiceFor(button: 'attack' | 'flee'): Choice {
+  return { type: button };
 }
 
 /** The standing hero with the smallest share of health. */
-function whoNeedsFood(state: FightState): Side {
+export function whoNeedsFood(state: FightState): Side {
   const share = (side: Side) => state[side].health / state[side].maxHealth;
   if (share('human') === 0) return 'animal';
   if (share('animal') === 0) return 'human';
