@@ -8,6 +8,7 @@ import { HERO_NAMES, MENU_TEXTS } from '../data/texts';
 import { choiceFor, whoNeedsEnergy, whoNeedsFood } from './buttons';
 import type { ButtonId } from './buttons';
 import { COLORS, fillBox, text } from './draw';
+import { panel } from './kit';
 import { isInside } from './screen';
 import type { Box, Point } from './screen';
 
@@ -32,8 +33,10 @@ const ROW_HEIGHT = 70;
 // The energy bars below the list and the enemy on the right both stay visible.
 const LEFT = 14;
 const WIDTH = 560;
-const BOTTOM = 394;
-const PADDING = 18;
+const BOTTOM = 388;
+const PADDING = 26;
+/** The frame reaches this far over the first and the last row. */
+const FRAME = 6;
 
 export function isMenu(button: ButtonId): button is MenuId {
   return button === 'skill' || button === 'spell' || button === 'item';
@@ -99,6 +102,9 @@ export function rowAt(point: Point, count: number): number | null {
 }
 
 export function drawMenu(ctx: CanvasRenderingContext2D, entries: MenuEntry[]): void {
+  if (entries.length === 0) return;
+  const top = rowBox(0, entries.length);
+  panel(ctx, { ...top, y: top.y - FRAME, height: entries.length * ROW_HEIGHT + 2 * FRAME });
   entries.forEach(({ name, effect, side, refusal }, row) => {
     const box = rowBox(row, entries.length);
     const usable = refusal === null;
@@ -106,10 +112,7 @@ export function drawMenu(ctx: CanvasRenderingContext2D, entries: MenuEntry[]): v
     const left = box.x + PADDING;
     const right = box.x + box.width - PADDING;
 
-    fillBox(ctx, box, usable ? COLORS.panel : COLORS.panelDim);
-    ctx.strokeStyle = COLORS.edge;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(box.x + 1, box.y + 1, box.width - 2, box.height - 2);
+    if (row > 0) fillBox(ctx, { x: left, y: box.y, width: right - left, height: 1 }, COLORS.edge);
     text(ctx, name, left, box.y + 24, 25, color, 'left');
     text(ctx, effect, left, box.y + 51, 18, color, 'left');
     text(ctx, side, right, box.y + 24, 20, color, 'right');

@@ -13,6 +13,7 @@
     "test": "vitest run",
     "progress": "node tools/progress.mjs",
     "cutout": "node tools/cutout.mjs",
+    "cut-ui": "node tools/cut-ui.mjs",
     "simulate": "node tools/run-simulate.mjs"
   },
   "devDependencies": {

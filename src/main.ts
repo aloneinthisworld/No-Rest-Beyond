@@ -9,16 +9,18 @@ import { PAIRS } from './data/pairs';
 import type { PairId } from './data/pairs';
 import { HERO_NAMES, REFUSALS } from './data/texts';
 import { loadSettings, saveSettings } from './save/settings';
-import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, WALK_BOX, WORLD_BACK_BOX, buttonAt, choiceFor } from './ui/buttons';
+import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, WALK_BOX, WORLD_BACK_BOX, buttonAt, buttonBox, choiceFor } from './ui/buttons';
 import type { ButtonId } from './ui/buttons';
 import { describe } from './ui/describe';
 import { drawFight } from './ui/fight';
 import { createHands } from './ui/hands';
+import { touch, useKit } from './ui/kit';
 import { isMenu, menuEntries, rowAt } from './ui/menu';
 import type { MenuId } from './ui/menu';
 import { USUAL, nextMood } from './ui/mood';
 import { createPictures, loadPicture } from './ui/pictures';
 import { GAME_WIDTH, isInside, toGame } from './ui/screen';
+import type { Point } from './ui/screen';
 import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from './ui/show';
 import { openStage } from './ui/stage';
 import { drawTitle } from './ui/title';
@@ -50,6 +52,11 @@ let breathing = 0;
 let animalMood = USUAL;
 const settings = loadSettings();
 const pictures = createPictures(loadPicture, () => draw());
+useKit(pictures);
+/** A quick tap is seen for at least this long, in milliseconds. */
+const PRESS_TIME = 140;
+let pressedAt = 0;
+let letGoLater = 0;
 
 /** Draws once. In a fight and in the world it keeps drawing, because the heroes breathe. */
 function draw(): void {
@@ -80,7 +87,24 @@ function draw(): void {
   nextFrame = requestAnimationFrame(draw);
 }
 
+/** Shows the button under this place as pressed, before anything else happens. */
+function pressAt(point: Point): void {
+  clearTimeout(letGoLater);
+  pressedAt = performance.now();
+  touch(point);
+  if (!fight && !world) draw();
+}
+
+function letGo(): void {
+  clearTimeout(letGoLater);
+  letGoLater = window.setTimeout(() => {
+    touch(null);
+    if (!fight && !world) draw();
+  }, Math.max(0, PRESS_TIME - (performance.now() - pressedAt)));
+}
+
 function startFight(boss: boolean): void {
+  touch(null);
   random = seededRandom(Date.now());
   // Test fights until the world has places to meet enemies.
   fight = createFight(
@@ -139,6 +163,7 @@ function changePair(): void {
 }
 
 function startWalk(): void {
+  touch(null);
   world = createWorld(WALK.testWidth);
   hands.releaseAll();
   lastFrame = performance.now();
@@ -146,6 +171,7 @@ function startWalk(): void {
 }
 
 function backToTitle(): void {
+  touch(null);
   fight = null;
   world = null;
   draw();
@@ -195,7 +221,10 @@ window.addEventListener('pointermove', (event) => {
   if (hands.isHeld(handOf(event))) hands.press(handOf(event), sideOf(event));
 });
 for (const end of ['pointerup', 'pointercancel'] as const) {
-  window.addEventListener(end, (event) => hands.release(handOf(event)));
+  window.addEventListener(end, (event) => {
+    hands.release(handOf(event));
+    letGo();
+  });
 }
 window.addEventListener('keyup', (event) => hands.release(event.code));
 window.addEventListener('blur', () => hands.releaseAll());
@@ -205,6 +234,7 @@ window.addEventListener('contextmenu', (event) => event.preventDefault());
 canvas.addEventListener('pointerdown', (event) => {
   if (world || !event.isPrimary || event.button !== 0) return;
   const point = placeOf(event);
+  pressAt(point);
   if (fight && menu) {
     const row = rowAt(point, menuEntries(fight, menu).length);
     if (row === null) closeMenu();
@@ -251,6 +281,9 @@ window.addEventListener('keydown', (event) => {
   } else if (fight && number === 6) {
     toggle('fast');
   } else if (isFighting() && number > 0) {
+    const { x, y } = buttonBox(number - 1);
+    pressAt({ x: x + 1, y: y + 1 });
+    letGo();
     press(BUTTONS[number - 1].id);
   } else if (fight && enter) {
     if (isOver()) startFight(fight.enemy.boss);

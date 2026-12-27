@@ -2,7 +2,8 @@ import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
 import { FIGHT_TEXTS, HERO_NAMES, TITLE_TEXTS } from '../data/texts';
 import { PAIR_BOX, SHAKE_BOX, START_BOSS_BOX, START_BOX, WALK_BOX } from './buttons';
-import { COLORS, button, fillBox, text } from './draw';
+import { COLORS, fillBox, text } from './draw';
+import { button } from './kit';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 
 export function drawTitle(ctx: CanvasRenderingContext2D, pair: PairId, shake: boolean): void {

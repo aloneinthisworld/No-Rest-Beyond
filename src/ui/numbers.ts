@@ -1,5 +1,5 @@
 import { FEEL } from '../data/feel';
-import { COLORS } from './draw';
+import { COLORS, FONT } from './draw';
 import type { Point } from './screen';
 
 export type NumberKind = 'normal' | 'critical' | 'break' | 'heal';
@@ -43,7 +43,7 @@ export function drawNumber(ctx: CanvasRenderingContext2D, number: FlyingNumber, 
   const { color, size } = LOOKS[number.kind];
   ctx.save();
   ctx.globalAlpha = place.alpha;
-  ctx.font = `bold ${size}px Georgia, serif`;
+  ctx.font = `bold ${size}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';

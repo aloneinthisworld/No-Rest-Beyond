@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Lora;
+  src: url('./font/lora.woff2') format('woff2');
+  font-weight: 400 700;
+}
+
 html,
 body {
   margin: 0;
