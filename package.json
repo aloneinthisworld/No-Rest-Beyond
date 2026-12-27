@@ -11,7 +11,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "progress": "node tools/progress.mjs"
+    "progress": "node tools/progress.mjs",
+    "simulate": "node tools/run-simulate.mjs"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
