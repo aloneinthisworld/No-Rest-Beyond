@@ -52,15 +52,15 @@ export function createPictures(load: Load, onChange: () => void): PictureStore {
 
 /** Loads from public/art. The path is relative, so it also works inside an app. */
 export const loadPicture: Load = (name, done) => {
-  const isBackground = name.startsWith('bg_');
   const image = new Image();
   image.onload = () => {
     const { naturalWidth: width, naturalHeight: height } = image;
-    // Nobody hits a background, so it needs no white shape.
-    done({ image, white: isBackground ? image : whiteShape(image, width, height), width, height });
+    let white: CanvasImageSource | null = null;
+    // Made when somebody is hit for the first time. For every picture of a zone it would fill the memory of a phone.
+    done({ image, get white() { return (white ??= whiteShape(image, width, height)); }, width, height });
   };
   image.onerror = () => done(null);
-  image.src = `art/${name}.${isBackground ? 'jpg' : 'png'}`;
+  image.src = `art/${name}.${name.startsWith('bg_') ? 'jpg' : 'png'}`;
 };
 
 function whiteShape(image: HTMLImageElement, width: number, height: number): HTMLCanvasElement {
