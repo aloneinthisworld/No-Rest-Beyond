@@ -2,7 +2,7 @@ import { FEEL } from '../data/feel';
 import { COLORS, FONT } from './draw';
 import type { Point } from './screen';
 
-export type NumberKind = 'normal' | 'critical' | 'break' | 'heal' | 'bleed';
+export type NumberKind = 'normal' | 'critical' | 'break' | 'heal' | 'bleed' | 'poison';
 
 /** One number that hops above a fighter. Times are in milliseconds. */
 export interface FlyingNumber {
@@ -19,6 +19,7 @@ export const LOOKS: Record<NumberKind, { color: string; size: number }> = {
   break: { color: '#f0a020', size: 76 },
   heal: { color: '#7fd069', size: 36 },
   bleed: { color: '#e0503c', size: 30 },
+  poison: { color: '#a878d0', size: 30 },
 };
 
 const HOP = 70;

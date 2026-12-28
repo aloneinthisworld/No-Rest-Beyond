@@ -2,11 +2,10 @@ import { costOf } from '../src/combat/power';
 import { canChoose } from '../src/combat/step';
 import type { Choice, FightState, Random } from '../src/combat/types';
 import { BOSS, ENERGY } from '../src/data/balance';
-import { ITEMS } from '../src/data/items';
-import type { ItemId } from '../src/data/items';
+import { ITEM_IDS } from '../src/data/items';
 import { SKILLS, SKILL_IDS as IDS, needsTarget } from '../src/data/skills';
 import type { Skill } from '../src/data/skills';
-import { whoNeedsEnergy, whoNeedsFood } from '../src/ui/buttons';
+import { whoNeeds, whoNeedsEnergy, whoNeedsFood } from '../src/ui/buttons';
 
 /** Chooses for the hero whose turn it is. */
 export type Player = (state: FightState, random: Random) => Choice;
@@ -21,7 +20,6 @@ const ATTACK: Choice = { type: 'attack' };
 
 /** Presses any button it can pay for. */
 export const careless: Player = (state, random) => {
-  const items = Object.keys(ITEMS) as ItemId[];
   const all: Choice[] = [
     ATTACK,
     ...IDS.flatMap((skill): Choice[] =>
@@ -29,10 +27,10 @@ export const careless: Player = (state, random) => {
         ? [{ type: 'skill', skill, target: 'human' }, { type: 'skill', skill, target: 'animal' }]
         : [{ type: 'skill', skill }],
     ),
-    ...items.map((item): Choice => ({
+    ...ITEM_IDS.map((item): Choice => ({
       type: 'item',
       item,
-      target: ITEMS[item].kind === 'drink' ? whoNeedsEnergy(state) : whoNeedsFood(state),
+      target: whoNeeds(state, item),
     })),
   ];
   const possible = all.filter((choice) => canChoose(state, choice));

@@ -72,13 +72,18 @@ export const BOSS = { healthTimes: 3, damageTimes: 2.15, bigAttackEvery: 3, bigA
  */
 export const BOSS_TEST = { levelsBelow: 2, bag: { honeyBread: 4, mintTea: 3 } };
 
+/** One in twelve ordinary enemies is golden. */
+export const GOLDEN = { chance: 1 / 12, healthTimes: 2, damageTimes: 1.2, rewardTimes: 3 };
+
 /** First guesses, tested in step 303. */
 export const BOSS_FOR_FOUR = { bossHealthTimes: 2, actionsPerRound: 2 };
 export const GROUP_MEMBER = { healthTimes: 0.6, damageTimes: 0.6 };
 
 /** XP to the next level is perLevel x L x (levelPlus + L). */
 export const XP = { perEnemyLevel: 100, perLevel: 100, levelPlus: 8 };
-export const COPPER = { base: 5, perEnemyLevel: 3 };
+export const COPPER = { base: 5, perEnemyLevel: 3, variation: 0.2, bossTimes: 10 };
+/** The chance that an ordinary enemy leaves its bone or fish. */
+export const DROP_CHANCE = 0.5;
 
 export function statsAtLevel(hero: HeroId, level: number): Stats {
   const base = HERO_STATS[hero];

@@ -1,7 +1,6 @@
 import { maxEnergy } from '../combat/step';
 import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
-import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
 import { ENEMY_BODY, ENEMY_PICTURE_HEIGHT, heroSize, keepShape } from '../data/sizes';
 import type { Size } from '../data/sizes';
@@ -105,10 +104,8 @@ function isSnorting({ result, enemy }: FightState): boolean {
 }
 
 /** What the pair gets, or null. Only a win gives something. */
-export function rewardLine({ result, enemy }: FightState): string | null {
-  if (result !== 'won' || !enemy.id) return null;
-  const { xp, copper } = ENEMIES[enemy.id];
-  return FIGHT_TEXTS.reward(xp, copper);
+export function rewardLine({ reward }: FightState): string | null {
+  return reward && FIGHT_TEXTS.reward(reward.xp, reward.copper);
 }
 
 /** One bar for each hero. In a boss fight they slide together and become one. */

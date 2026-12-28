@@ -45,15 +45,15 @@ export function addEvents(show: Show, events: FightEvent[], before: FightState):
     if (event.type === 'broken') broken = true;
     if (event.type === 'bigAttack') big = true;
     if (event.type === 'dodged') big = false;
-    if (event.type !== 'damage' && event.type !== 'heal' && event.type !== 'bleed') continue;
+    if (event.type !== 'damage' && event.type !== 'heal' && !isWound(event)) continue;
 
     const isHit = event.type !== 'heal';
     const critical = event.type === 'damage' && event.critical;
-    const on = event.type === 'bleed' ? 'enemy' : event.to;
+    const on = isWound(event) ? event.on : event.to;
     landings.push({
       on,
       words: isHit ? `${event.amount}${critical ? '!' : ''}` : `+${event.amount}`,
-      kind: !isHit ? 'heal' : event.type === 'bleed' ? 'bleed' : broken ? 'break' : critical ? 'critical' : 'normal',
+      kind: !isHit ? 'heal' : isWound(event) ? event.type : broken ? 'break' : critical ? 'critical' : 'normal',
       start,
       side: landings.at(-1)?.side === 1 ? -1 : 1,
       isHit,
@@ -66,6 +66,12 @@ export function addEvents(show: Show, events: FightEvent[], before: FightState):
     start += FEEL.gap;
   }
   return tick({ ...show, landings }, 0);
+}
+
+type WoundEvent = Extract<FightEvent, { type: 'bleed' | 'poison' }>;
+
+function isWound(event: FightEvent): event is WoundEvent {
+  return event.type === 'bleed' || event.type === 'poison';
 }
 
 function landNow(show: Show): Landing[] {

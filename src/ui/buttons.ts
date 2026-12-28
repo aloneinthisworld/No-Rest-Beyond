@@ -1,3 +1,6 @@
+import { isIll } from '../combat/step';
+import { ITEMS } from '../data/items';
+import type { ItemId } from '../data/items';
 import type { Choice, FightState, Hero, Side } from '../combat/types';
 import { GAME_WIDTH, isInside } from './screen';
 import type { Box, Point } from './screen';
@@ -57,6 +60,20 @@ export function buttonAt(point: Point): ButtonId | null {
 /** What a button does at once. Skill, Spell and Item open a list instead, see menu.ts. */
 export function choiceFor(button: 'attack' | 'flee'): Choice {
   return { type: button };
+}
+
+/** Who gets this item when the player does not say it. */
+export function whoNeeds(state: FightState, id: ItemId): Side {
+  switch (ITEMS[id].kind) {
+    case 'drink':
+      return whoNeedsEnergy(state);
+    case 'broth':
+      return state.human.health === 0 ? 'human' : 'animal';
+    case 'herbs':
+      return isIll(state.human) && (state.human.stone > 0 || !isIll(state.animal)) ? 'human' : 'animal';
+    default:
+      return whoNeedsFood(state);
+  }
 }
 
 /** The standing hero with the smallest share of health. */

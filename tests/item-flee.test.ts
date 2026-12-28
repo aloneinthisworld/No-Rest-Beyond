@@ -86,7 +86,7 @@ describe('Item', () => {
 
   it('a fight without a bag has no food', () => {
     const fight = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 1 });
-    expect(fight.bag).toEqual({ honeyBread: 0, mintTea: 0 });
+    expect(fight.bag).toEqual({});
   });
 });
 

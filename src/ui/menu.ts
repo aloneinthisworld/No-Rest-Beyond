@@ -1,12 +1,10 @@
-import { costOf } from '../combat/power';
-import { whyNot } from '../combat/step';
+import { priceOf, whyNot } from '../combat/step';
 import type { Choice, FightState } from '../combat/types';
-import { ITEMS } from '../data/items';
-import type { ItemId } from '../data/items';
+import { ITEMS, ITEM_IDS } from '../data/items';
 import { SKILLS, SKILL_IDS, needsTarget } from '../data/skills';
 import type { SkillId } from '../data/skills';
 import { HERO_NAMES, MENU_TEXTS } from '../data/texts';
-import { choiceFor, whoNeedsEnergy, whoNeedsFood } from './buttons';
+import { choiceFor, whoNeeds } from './buttons';
 import type { ButtonId } from './buttons';
 import { COLORS, fillBox, text } from './draw';
 import { icon as drawIcon, panel } from './kit';
@@ -60,7 +58,7 @@ function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
     .filter((id) => hero.skills[id] && SKILLS[id].button === menu)
     .map((id) => {
       const { name, effect } = SKILLS[id];
-      const energy = costOf(id, hero.skills[id]!);
+      const energy = priceOf(hero, id);
       const missing = energy - hero.energy;
       const choice: Choice = { type: 'skill', skill: id };
       return {
@@ -98,17 +96,17 @@ export function iconName(skill: SkillId): string {
 }
 
 function itemEntries(state: FightState): MenuEntry[] {
-  return (Object.keys(ITEMS) as ItemId[])
-    .filter((id) => state.bag[id] > 0)
+  return ITEM_IDS
+    .filter((id) => state.bag[id])
     .map((id) => {
       const isDrink = ITEMS[id].kind === 'drink';
-      const target = isDrink ? whoNeedsEnergy(state) : whoNeedsFood(state);
+      const target = whoNeeds(state, id);
       const who = isDrink && state.merged ? MENU_TEXTS.pair : HERO_NAMES[state[target].id];
       const choice: Choice = { type: 'item', item: id, target };
       return {
         name: ITEMS[id].name,
         effect: ITEMS[id].effect(who),
-        side: MENU_TEXTS.left(state.bag[id]),
+        side: MENU_TEXTS.left(state.bag[id]!),
         icon: null,
         choice,
         asks: null,

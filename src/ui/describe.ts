@@ -1,11 +1,15 @@
 import type { FightEvent, FightState, Side } from '../combat/types';
+import { ITEMS } from '../data/items';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 
 /** After a lost fight: what brought each hero down. Only what happened, never what to do about it. */
 export function describeLoss(state: FightState): string[] {
-  return state.falls.map(({ who, round, amount, big, critical }) =>
-    FIGHT_TEXTS.fellTo(round, foeName(state), HERO_NAMES[state[who].id], amount, big, critical),
-  );
+  return state.falls.map(({ who, round, amount, big, critical, wound }) => {
+    const hero = HERO_NAMES[state[who].id];
+    return wound
+      ? FIGHT_TEXTS.fellToWound(round, hero, wound)
+      : FIGHT_TEXTS.fellTo(round, foeName(state), hero, amount, big, critical);
+  });
 }
 
 function foeName({ enemy }: FightState): string {
@@ -36,11 +40,29 @@ export function describe(events: FightEvent[], state: FightState): string[] {
         break;
       case 'bleed':
         line = enemy;
-        line.push(FIGHT_TEXTS.bleeds(foe, event.amount));
+        line.push(event.on === 'enemy' ? FIGHT_TEXTS.bleeds(foe, event.amount) : FIGHT_TEXTS.heroBleeds(name(event.on), event.amount));
         break;
       case 'dodged':
-        line = enemy;
-        line.push(FIGHT_TEXTS.dodged(name(event.who)));
+        if (event.who !== 'enemy') line = enemy;
+        line.push(event.who === 'enemy' ? FIGHT_TEXTS.enemyDodges(foe) : FIGHT_TEXTS.dodged(name(event.who)));
+        break;
+      case 'poison':
+        if (event.on !== 'enemy') line.push(FIGHT_TEXTS.poison(name(event.on), event.amount));
+        break;
+      case 'poisoned':
+        line.push(FIGHT_TEXTS.poisoned(name(event.who)));
+        break;
+      case 'energyStolen':
+        line.push(FIGHT_TEXTS.energyStolen(state.merged ? FIGHT_TEXTS.pair : name(event.from), event.amount));
+        break;
+      case 'itemStolen':
+        line.push(FIGHT_TEXTS.itemStolen(ITEMS[event.item].name));
+        break;
+      case 'named':
+        line.push(FIGHT_TEXTS.named(foe, name(event.who)));
+        break;
+      case 'cured':
+        line.push(FIGHT_TEXTS.cured(name(event.who)));
         break;
       case 'shield':
         line.push(FIGHT_TEXTS.shield(name(event.to), event.amount));
@@ -61,7 +83,7 @@ export function describe(events: FightEvent[], state: FightState): string[] {
         line.push(FIGHT_TEXTS.breeze);
         break;
       case 'heal':
-        line.push(FIGHT_TEXTS.heal(name(event.to), event.amount));
+        line.push(event.to === 'enemy' ? FIGHT_TEXTS.enemyHeals(foe, event.amount) : FIGHT_TEXTS.heal(name(event.to), event.amount));
         break;
       case 'energy':
         line.push(FIGHT_TEXTS.drink(state.merged ? FIGHT_TEXTS.pair : name(event.to), event.amount));

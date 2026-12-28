@@ -38,7 +38,7 @@ describe('the Thorn Boar', () => {
     const { events, state } = attackOnce(fight);
     expect(events).toContainEqual({ type: 'damage', from: 'enemy', to: 'human', amount: 20, critical: false });
     expect(describeEvents(events, state).join(' ')).toContain('The Test Boar hits Viktor for 20.');
-    expect(rewardLine({ ...fight, result: 'won' })).toContain('+123 XP');
+    expect(fight.enemy.worth!.xp).toBe(123);
   });
 
   it('charges only in a round it planned to, never in the first, and harder than a normal hit', () => {
@@ -63,7 +63,7 @@ describe('the Thorn Boar', () => {
 
   it('gives XP and coins only for a win', () => {
     const fight = boarFight();
-    expect(rewardLine({ ...fight, result: 'won' })).toBe('+100 XP   +8 copper');
+    expect(rewardLine({ ...fight, reward: { xp: 100, copper: 8, drop: false } })).toBe('+100 XP   +8 copper');
     for (const result of ['fighting', 'lost', 'fled'] as const) {
       expect(rewardLine({ ...fight, result })).toBeNull();
     }

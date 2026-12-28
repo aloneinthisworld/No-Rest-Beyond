@@ -1,7 +1,9 @@
 import {
   BREAK,
   BREEZE,
+  COPPER,
   CRITICAL,
+  DROP_CHANCE,
   ENERGY,
   HIT_LIMIT,
   STAND_UP_HEALTH,
@@ -11,13 +13,14 @@ import {
   criticalChance,
   enemyAgility,
 } from '../data/balance';
-import { ITEMS } from '../data/items';
+import { ITEMS, ITEM_IDS, healsOf } from '../data/items';
 import type { ItemId } from '../data/items';
 import { SKILLS, needsTarget } from '../data/skills';
 import type { SkillId } from '../data/skills';
 import { REFUSALS } from '../data/texts';
+import { trickOf } from './fight';
 import { bleedOf, breakOf, breezeOf, costOf, healOf, hitOf, shieldOf } from './power';
-import type { Actor, Choice, FightEvent, FightState, Plan, Random, Side, StepResult } from './types';
+import type { Actor, Choice, FightEvent, FightState, Hero, Plan, Random, Side, StepResult } from './types';
 
 const SIDES = ['human', 'animal'] as const;
 
@@ -38,22 +41,40 @@ export function whyNot(state: FightState, choice: Choice): string | null {
       const hero = state[state.turn];
       const rank = hero.skills[choice.skill];
       if (!rank) return REFUSALS.notYours;
-      const missing = costOf(choice.skill, rank) - hero.energy;
+      const missing = priceOf(hero, choice.skill) - hero.energy;
       return missing > 0 ? REFUSALS.energy(missing) : whyNoSkill(state, choice.skill, choice.target);
     }
     case 'item': {
-      const target = state[choice.target];
-      if (state.bag[choice.item] === 0) return REFUSALS.noneLeft;
-      if (target.health === 0) return REFUSALS.fallen;
-      if (ITEMS[choice.item].kind === 'drink') {
-        return target.energy === maxEnergy(state) ? REFUSALS.fullEnergy : null;
-      }
-      if (target.health === target.maxHealth) return REFUSALS.fullHealth;
-      return null;
+      return state.bag[choice.item] ? whyNoItem(state, choice.item, choice.target) : REFUSALS.noneLeft;
     }
     case 'flee':
       return state.enemy.boss ? REFUSALS.nowhereToRun : null;
   }
+}
+
+/** What a skill costs this hero now. */
+export function priceOf({ skills, named }: Hero, id: SkillId): number {
+  return costOf(id, skills[id] ?? 1) + named;
+}
+
+/** Why this item would be wasted now, or null. */
+function whyNoItem(state: FightState, id: ItemId, side: Side): string | null {
+  const target = state[side];
+  const { kind } = ITEMS[id];
+  if (kind === 'whistle') {
+    if (state.enemy.boss) return REFUSALS.notOnBosses;
+    return state.enemy.plan.type === 'nothing' ? REFUSALS.noTurn : null;
+  }
+  if (kind === 'stew') return SIDES.some((s) => canBeHealed(state, s)) ? null : REFUSALS.fullHealth;
+  if (kind === 'broth') return target.health === 0 ? null : REFUSALS.nobodyFell;
+  if (target.health === 0) return REFUSALS.fallen;
+  if (kind === 'drink') return target.energy === maxEnergy(state) ? REFUSALS.fullEnergy : null;
+  if (kind === 'herbs') return isIll(target) ? null : REFUSALS.notIll;
+  return target.health === target.maxHealth ? REFUSALS.fullHealth : null;
+}
+
+export function isIll({ poison, bleed, stone }: Hero): boolean {
+  return poison.rounds > 0 || bleed.rounds > 0 || stone > 0;
 }
 
 /** Why this skill would be wasted now, or null. */
@@ -66,7 +87,7 @@ function whyNoSkill(state: FightState, id: SkillId, target?: Side): string | nul
     case 'swap':
       return state.enemy.plan.type === 'nothing' ? REFUSALS.noTurn : null;
     case 'again':
-      return isStanding(state, 'animal') ? null : REFUSALS.alone;
+      return canAct(state, 'animal') ? null : REFUSALS.alone;
     case 'echo':
       if (state.echo) return REFUSALS.already;
       return isStanding(state, 'animal') ? null : REFUSALS.alone;
@@ -93,25 +114,40 @@ export function step(state: FightState, choice: Choice, random: Random): StepRes
 
   act(play, choice);
 
-  if (play.state.result === 'fled') {
-    standUp(play);
-  } else if (play.state.enemy.health === 0) {
-    win(play);
-  } else if (play.state.turn === 'human' && isStanding(play.state, 'animal')) {
-    play.state.turn = 'animal';
-  } else if (play.state.turn === 'animal' && play.state.again) {
-    play.state.again = false;
-  } else {
-    bleed(play);
-    if (play.state.enemy.health === 0) {
-      win(play);
-    } else {
-      enemyActs(play);
-      if (isStanding(play.state, 'human') || isStanding(play.state, 'animal')) endRound(play);
-      else lose(play);
-    }
+  const { state: now } = play;
+  if (now.result === 'fighting' && now.enemy.health > 0) {
+    if (now.turn === 'human' && canAct(now, 'animal')) now.turn = 'animal';
+    else if (now.turn === 'animal' && now.again) now.again = false;
+    else finishRound(play);
+  }
+  if (now.enemy.health === 0) win(play);
+  if (now.result !== 'fighting') {
+    if (now.result !== 'lost') standUp(play);
+    for (const item of now.stolen.splice(0)) now.bag[item] = (now.bag[item] ?? 0) + 1;
   }
   return { state: play.state, events: play.events };
+}
+
+/** The enemy's part of the round, and the end of it. When both heroes are stone, the next round is the enemy's too. */
+function finishRound(play: Play): void {
+  const { state } = play;
+  do {
+    bleed(play);
+    if (state.enemy.health === 0) return;
+    enemyActs(play);
+    if (areBothDown(state)) return lose(play);
+    endRound(play);
+    if (areBothDown(state)) return lose(play);
+  } while (!canAct(state, 'human') && !canAct(state, 'animal'));
+}
+
+function areBothDown(state: FightState): boolean {
+  return !isStanding(state, 'human') && !isStanding(state, 'animal');
+}
+
+/** Stands and is not stone. */
+export function canAct(state: FightState, side: Side): boolean {
+  return isStanding(state, side) && state[side].stone === 0;
 }
 
 function isStanding(state: FightState, side: Side): boolean {
@@ -122,10 +158,14 @@ function canBeHealed(state: FightState, side: Side): boolean {
   return isStanding(state, side) && state[side].health < state[side].maxHealth;
 }
 
-function win(play: Play): void {
-  play.state.result = 'won';
-  play.events.push({ type: 'won' });
-  standUp(play);
+function win({ state, events, random }: Play): void {
+  state.result = 'won';
+  events.push({ type: 'won' });
+  const { worth, golden, boss } = state.enemy;
+  if (!worth) return;
+  const luck = 1 + COPPER.variation * (random() * 2 - 1);
+  const drop = golden || random() < DROP_CHANCE;
+  state.reward = { xp: worth.xp, copper: Math.round(worth.copper * luck), drop: drop && !boss };
 }
 
 function standUp({ state, events }: Play): void {
@@ -167,7 +207,8 @@ function useSkill(play: Play, id: SkillId, target: Side = play.state.turn): void
   const skill = SKILLS[id];
   const hero = state[turn];
   const rank = hero.skills[id]!;
-  addEnergy(state, turn, -costOf(id, rank));
+  addEnergy(state, turn, -priceOf(hero, id));
+  hero.named = 0;
 
   switch (skill.kind) {
     case 'open':
@@ -182,10 +223,11 @@ function useSkill(play: Play, id: SkillId, target: Side = play.state.turn): void
       return;
     case 'break': {
       for (let n = timesOf(state); n > 0 && enemy.health > 0; n--) {
-        const times = enemy.open ? BREAK.openTimes : 1;
-        if (enemy.open) events.push({ type: 'broken' });
-        enemy.open = false;
-        hit(play, turn, 'enemy', breakOf(skill, rank, hero) * times);
+        // A Break that misses leaves the enemy Open.
+        const breaks = enemy.open && enemy.dodges === 0;
+        if (breaks) events.push({ type: 'broken' });
+        hit(play, turn, 'enemy', breakOf(skill, rank, hero) * (breaks ? BREAK.openTimes : 1));
+        if (breaks) enemy.open = false;
       }
       return;
     }
@@ -259,11 +301,11 @@ function bleed({ state, events }: Play): void {
   if (enemy.bleed.rounds === 0) return;
   enemy.bleed.rounds -= 1;
   enemy.health = Math.max(0, enemy.health - enemy.bleed.amount);
-  events.push({ type: 'bleed', amount: enemy.bleed.amount });
+  events.push({ type: 'bleed', on: 'enemy', amount: enemy.bleed.amount });
   if (enemy.health === 0) events.push({ type: 'fallen', who: 'enemy' });
 }
 
-function heal({ state, events }: Play, to: Side, amount: number): void {
+function heal({ state, events }: Play, to: Actor, amount: number): void {
   const target = state[to];
   const before = target.health;
   target.health = Math.min(target.maxHealth, before + Math.round(amount));
@@ -273,15 +315,31 @@ function heal({ state, events }: Play, to: Side, amount: number): void {
 function useItem(play: Play, id: ItemId, to: Side): void {
   const { state, events } = play;
   const item = ITEMS[id];
-  state.bag[id] -= 1;
+  state.bag[id]! -= 1;
   const target = state[to];
-  if (item.kind === 'drink') {
-    const energy = target.energy;
-    addEnergy(state, to, item.energy);
-    events.push({ type: 'energy', to, amount: target.energy - energy });
-    return;
+  switch (item.kind) {
+    case 'food':
+      return heal(play, to, target.maxHealth * healsOf(item, target.id));
+    case 'stew':
+      for (const side of SIDES) if (canBeHealed(state, side)) heal(play, side, state[side].maxHealth * item.heals);
+      return;
+    case 'drink': {
+      const energy = target.energy;
+      addEnergy(state, to, item.energy);
+      events.push({ type: 'energy', to, amount: target.energy - energy });
+      return;
+    }
+    case 'herbs':
+      target.poison.rounds = target.bleed.rounds = target.stone = 0;
+      events.push({ type: 'cured', who: to });
+      return;
+    case 'broth':
+      events.push({ type: 'standsUp', who: to });
+      return heal(play, to, target.maxHealth * item.heals);
+    case 'whistle':
+      state.enemy.plan = { type: 'nothing' };
+      events.push({ type: 'stopped' });
   }
-  heal(play, to, target.maxHealth * item.heals);
 }
 
 function enemyActs(play: Play): void {
@@ -296,20 +354,84 @@ function enemyActs(play: Play): void {
   }
   hit(play, 'enemy', plan.target, damage);
   enemy.nextHitTimes = 1;
+  if (!plan.second) return;
+  const target = isStanding(play.state, plan.second) ? plan.second : other(plan.second);
+  if (isStanding(play.state, target)) hit(play, 'enemy', target, enemy.damage);
+}
+
+/** What a hit of the enemy does besides the damage. */
+function afterEnemyHit({ state, events, random }: Play, to: Side): void {
+  const { tricks } = state.enemy;
+  const target = state[to];
+  if (target.health === 0) return;
+  const poison = trickOf(tricks, 'poison');
+  if (poison && random() < poison.chance) {
+    target.poison = { amount: poison.amount, rounds: poison.rounds };
+    events.push({ type: 'poisoned', who: to });
+  }
+  const energy = trickOf(tricks, 'stealEnergy');
+  if (energy && target.energy > 0) {
+    const before = target.energy;
+    addEnergy(state, to, -energy.amount);
+    events.push({ type: 'energyStolen', from: to, amount: before - target.energy });
+  }
+  const thief = trickOf(tricks, 'stealItem');
+  const bag = ITEM_IDS.filter((id) => state.bag[id]);
+  if (thief && bag.length > 0 && random() < thief.chance) {
+    const item = bag[Math.floor(random() * bag.length)];
+    state.bag[item]! -= 1;
+    state.stolen.push(item);
+    events.push({ type: 'itemStolen', item });
+  }
+}
+
+/** Poison and Bleed on the heroes, at the end of a round. */
+function hurtByWounds({ state, events }: Play): void {
+  for (const side of SIDES) {
+    const hero = state[side];
+    for (const wound of ['poison', 'bleed'] as const) {
+      if (hero[wound].rounds === 0 || hero.health === 0) continue;
+      const { amount } = hero[wound];
+      hero[wound].rounds -= 1;
+      hero.health = Math.max(0, hero.health - amount);
+      events.push({ type: wound, on: side, amount });
+      if (hero.health > 0) continue;
+      events.push({ type: 'fallen', who: side });
+      state.falls.push({ who: side, round: state.round, amount, big: false, critical: false, wound });
+    }
+  }
+}
+
+function other(side: Side): Side {
+  return side === 'human' ? 'animal' : 'human';
 }
 
 function endRound(play: Play): void {
-  const { state, random } = play;
+  const { state, events, random } = play;
+  const { tricks } = state.enemy;
+  hurtByWounds(play);
+  if (areBothDown(state)) return;
   if (state.breeze.rounds > 0) {
     state.breeze.rounds -= 1;
     for (const side of SIDES) if (canBeHealed(state, side)) heal(play, side, state.breeze.amount);
   }
-  for (const side of SIDES) state[side].hides = Math.max(0, state[side].hides - 1);
+  const healing = trickOf(tricks, 'heal');
+  if (healing && state.enemy.health < state.enemy.maxHealth) heal(play, 'enemy', healing.amount);
+  for (const side of SIDES) {
+    state[side].hides = Math.max(0, state[side].hides - 1);
+    state[side].stone = Math.max(0, state[side].stone - 1);
+  }
   addEnergy(state, 'human', ENERGY.round);
   addEnergy(state, 'animal', ENERGY.round);
   state.round += 1;
-  state.turn = isStanding(state, 'human') ? 'human' : 'animal';
+  state.turn = canAct(state, 'human') ? 'human' : 'animal';
+  state.again = false;
   state.enemy.plan = nextPlan(state, random);
+  const naming = trickOf(tricks, 'name');
+  if (!naming) return;
+  const named = random() < 0.5 ? 'human' : 'animal';
+  for (const side of SIDES) state[side].named = side === named ? naming.energy : 0;
+  events.push({ type: 'named', who: named });
 }
 
 /** Decided when a round begins, so that Stop can take it away. */
@@ -318,8 +440,13 @@ function nextPlan(state: FightState, random: Random): Plan {
   let big = false;
   if (when) big = 'every' in when ? state.round % when.every === 0 : random() < when.chance;
   let target: Side = random() < 0.5 ? 'human' : 'animal';
-  if (!isStanding(state, target)) target = target === 'human' ? 'animal' : 'human';
-  return { type: big ? 'bigAttack' : 'hit', target };
+  const share = (side: Side) => state[side].health / state[side].maxHealth;
+  if (trickOf(state.enemy.tricks, 'weakest')) target = share('human') <= share('animal') ? 'human' : 'animal';
+  if (!isStanding(state, target)) target = other(target);
+  const plan: Plan = { type: big ? 'bigAttack' : 'hit', target };
+  const twice = trickOf(state.enemy.tricks, 'twice');
+  if (twice && random() < twice.chance) plan.second = random() < 0.5 ? 'human' : 'animal';
+  return plan;
 }
 
 /** One hit: variation, then a possible critical, then rounding to a whole number. */
@@ -330,6 +457,13 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
     events.push({ type: 'dodged', who: to });
     return;
   }
+  if (to === 'enemy' && state.enemy.dodges > 0) {
+    state.enemy.dodges -= 1;
+    events.push({ type: 'dodged', who: to });
+    return;
+  }
+  const armor = to === 'enemy' && !state.enemy.open ? trickOf(state.enemy.tricks, 'armor') : undefined;
+  if (armor) damage *= armor.share;
   const variation = 1 + VARIATION * (random() * 2 - 1);
   const agility = from === 'enemy' ? enemyAgility(state.enemy.level) : state[from].stats.agi;
   const promised = from === 'enemy' ? 0 : state[from].nextCritical;
@@ -353,6 +487,7 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
   const wasStanding = target.health > 0;
   target.health = Math.max(0, target.health - amount);
   events.push({ type: 'damage', from, to, amount, critical, ...(stopped > 0 && { stopped }) });
+  if (to !== 'enemy') afterEnemyHit(play, to);
   if (!wasStanding || target.health > 0) return;
   events.push({ type: 'fallen', who: to });
   if (to === 'enemy') return;
@@ -361,13 +496,13 @@ function hit(play: Play, from: Actor, to: Actor, damage: number): void {
 }
 
 /** How much energy a bar can hold: the merged bar holds as much as both together. */
-export function maxEnergy({ merged }: FightState): number {
+export function maxEnergy({ merged }: Pick<FightState, 'merged'>): number {
   return merged ? 2 * ENERGY.max : ENERGY.max;
 }
 
 /** Merged bars always change together, so both heroes hold the same number. */
 function addEnergy(state: FightState, side: Side, amount: number): void {
-  const energy = Math.min(maxEnergy(state), state[side].energy + amount);
+  const energy = Math.max(0, Math.min(maxEnergy(state), state[side].energy + amount));
   state[side].energy = energy;
   if (state.merged) state[side === 'human' ? 'animal' : 'human'].energy = energy;
 }
