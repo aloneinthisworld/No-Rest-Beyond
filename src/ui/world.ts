@@ -15,6 +15,7 @@ import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS } from '../data/texts';
 import { WALK } from '../data/walk';
 import type { Placed, Screen } from '../data/zones';
+import type { Standing } from '../world/meet';
 import type { Walker, World } from '../world/walk';
 import { breathAt } from './breath';
 import { WORLD_BACK_BOX } from './buttons';
@@ -32,15 +33,22 @@ const GROUND = 440;
 const BLOCK_EVERY = 190;
 const BLOCK_HEIGHTS = [150, 90, 210, 120, 60, 180];
 
-/** Dark goes from 1 to 0 while a new screen appears. */
+export interface WorldView {
+  screen: Screen;
+  enemies: Standing[];
+  /** From 1 to 0 while a new screen appears. */
+  dark: number;
+  /** How far the picture has closed around the pair, from 0 to 1. */
+  closed: number;
+}
+
 export function drawWorld(
   ctx: CanvasRenderingContext2D,
   world: World,
-  screen: Screen,
+  { screen, enemies, dark, closed }: WorldView,
   pair: PairId,
   pictures: Pictures,
   time: number,
-  dark: number,
 ): void {
   const { human, animal, camera } = world;
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
@@ -51,9 +59,9 @@ export function drawWorld(
   for (const person of screen.people) {
     drawPlaced(ctx, person, `person_${person.id}_idle`, PERSON_BODY, PERSON_PICTURE_HEIGHT, COLORS.dim, camera, pictures);
   }
-  for (const enemy of screen.enemies) {
+  for (const enemy of enemies) {
     const name = `enemy_${enemy.id.toLowerCase()}_idle`;
-    drawPlaced(ctx, enemy, name, ENEMY_BODY, ENEMY_PICTURE_HEIGHT, COLORS.enemy, camera, pictures);
+    drawPlaced(ctx, enemy, name, ENEMY_BODY, ENEMY_PICTURE_HEIGHT, COLORS.enemy, camera, pictures, enemy.facing);
   }
   drawWalker(ctx, PAIRS[pair].animal, animal, camera, pictures, time);
   drawWalker(ctx, PAIRS[pair].human, human, camera, pictures, time);
@@ -63,7 +71,17 @@ export function drawWorld(
     fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
     ctx.restore();
   }
-  button(ctx, WORLD_BACK_BOX, FIGHT_TEXTS.back, true);
+  if (closed > 0) drawIris(ctx, human.x - camera, closed);
+  else button(ctx, WORLD_BACK_BOX, FIGHT_TEXTS.back, true);
+}
+
+/** Everything is dark except a circle around the human, which gets smaller. */
+function drawIris(ctx: CanvasRenderingContext2D, x: number, closed: number): void {
+  ctx.fillStyle = COLORS.night;
+  ctx.beginPath();
+  ctx.rect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+  ctx.arc(x, GROUND - 110, GAME_WIDTH * (1 - closed) ** 2, 0, 2 * Math.PI, true);
+  ctx.fill();
 }
 
 /** A painting of any size fills the view and is never stretched. Its left end is seen at the left end of the
@@ -94,6 +112,8 @@ function drawPlaced(
   color: string,
   camera: number,
   pictures: Pictures,
+  /** Enemies are painted looking left, towards the heroes. */
+  facing: 1 | -1 = -1,
 ): void {
   const picture = pictures(name);
   const size = picture ? keepShape(pictureHeight, picture) : body;
@@ -101,8 +121,15 @@ function drawPlaced(
   if (feet.x + size.width < 0 || feet.x - size.width > GAME_WIDTH) return;
   drawShadow(ctx, feet, size.width, REST);
   const box = { x: feet.x - size.width / 2, y: GROUND - size.height, ...size };
-  if (picture) ctx.drawImage(picture.image, box.x, box.y, box.width, box.height);
-  else fillBox(ctx, box, color);
+  if (!picture) {
+    fillBox(ctx, box, color);
+    return;
+  }
+  ctx.save();
+  ctx.translate(feet.x, GROUND);
+  ctx.scale(-facing, 1);
+  ctx.drawImage(picture.image, -size.width / 2, -size.height, size.width, size.height);
+  ctx.restore();
 }
 
 /** Lifts a little with each step and rocks to and fro. It grows and ends with the speed. */

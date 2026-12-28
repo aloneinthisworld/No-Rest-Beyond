@@ -1,0 +1,126 @@
+import { createFight } from '../combat/fight';
+import type { FightSetup } from '../combat/fight';
+import { seededRandom } from '../combat/random';
+import { step, whyNot } from '../combat/step';
+import type { Choice, FightState } from '../combat/types';
+import { FEEL } from '../data/feel';
+import { FIGHT_TEXTS, HERO_NAMES, REFUSALS } from '../data/texts';
+import { AFTER_BOXES, BUTTONS, SPEED_BOX, buttonAt, buttonBox, choiceFor } from '../ui/buttons';
+import type { ButtonId } from '../ui/buttons';
+import { describe } from '../ui/describe';
+import { drawFight } from '../ui/fight';
+import { isMenu, menuEntries, rowAt } from '../ui/menu';
+import type { MenuId } from '../ui/menu';
+import { USUAL, nextMood } from '../ui/mood';
+import { isInside } from '../ui/screen';
+import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from '../ui/show';
+import { isEnter, numberOf } from './scene';
+import type { App, Scene } from './scene';
+
+interface FightPlan {
+  setup: FightSetup;
+  /** Only the test fights can be fought again at once. */
+  again?: () => Scene;
+  /** What comes after the fight. */
+  done: (fight: FightState) => Scene;
+}
+
+export function createFightScene(app: App, { setup, again, done }: FightPlan): Scene {
+  const random = seededRandom(Date.now());
+  let fight = createFight(setup);
+  let lines: string[] = [];
+  /** The open list, or null. */
+  let menu: MenuId | null = null;
+  /** Hits and numbers that are being played. The fight itself never waits for them. */
+  let show = newShow(fight.merged ? FEEL.mergeWait + FEEL.mergeTime : 0);
+  /** The heroes breathe with this. It stands still while a hit freezes the picture. */
+  let breathing = 0;
+  let animalMood = USUAL;
+
+  const goOn = () => app.go(done(fight));
+  const after = again
+    ? [
+        { label: FIGHT_TEXTS.again, act: () => app.go(again()) },
+        { label: FIGHT_TEXTS.back, act: goOn },
+      ]
+    : [{ label: FIGHT_TEXTS.goOn, act: goOn }];
+
+  const isFighting = () => fight.result === 'fighting';
+  /** It goes on only when the player has seen how the fight ended. */
+  const isOver = () => !isFighting() && !isWaiting(show);
+
+  function press(button: ButtonId): void {
+    if (!isMenu(button)) {
+      choose(choiceFor(button));
+    } else if (menuEntries(fight, button).length > 0) {
+      menu = button;
+    } else {
+      const label = BUTTONS.find(({ id }) => id === button)!.label;
+      lines = [button === 'item' ? REFUSALS.noneLeft : REFUSALS.nothingThere(HERO_NAMES[fight[fight.turn].id], label)];
+    }
+  }
+
+  /** An entry that cannot be used does nothing, and the list stays open. */
+  function pressRow(row: number): void {
+    const entry = menu && menuEntries(fight, menu)[row];
+    if (entry?.refusal === null) choose(entry.choice);
+  }
+
+  function choose(choice: Choice): void {
+    const refusal = whyNot(fight, choice);
+    if (refusal) {
+      lines = [refusal];
+    } else {
+      const result = step(fight, choice, random);
+      show = addEvents(show, result.events, fight);
+      fight = result.state;
+      lines = describe(result.events, fight);
+    }
+    menu = null;
+  }
+
+  return {
+    moving: true,
+    draw(ctx, time) {
+      show = isPlaying(show) ? tick(show, time * (app.settings.fast ? FEEL.fastTimes : 1)) : show;
+      if (show.frozen === 0) breathing += time;
+      animalMood = nextMood(animalMood, shownState(show, fight).animal, time);
+      const list = menu && menuEntries(fight, menu);
+      const labels = after.map(({ label }) => label);
+      drawFight(ctx, fight, lines, list, show, app.settings, app.pictures, breathing, animalMood, labels);
+    },
+    down(point) {
+      if (menu) {
+        const row = rowAt(point, menuEntries(fight, menu).length);
+        if (row === null) menu = null;
+        else pressRow(row);
+      } else if (isInside(point, SPEED_BOX)) {
+        app.toggle('fast');
+      } else if (isFighting() && buttonAt(point)) {
+        press(buttonAt(point)!);
+      } else {
+        const next = isOver() && after.find((_, n) => isInside(point, AFTER_BOXES[n]));
+        if (next) next.act();
+        else show = skip(show);
+      }
+    },
+    key(code) {
+      const number = numberOf(code);
+      if (menu) {
+        if (code === 'Escape') menu = null;
+        else if (number > 0) pressRow(number - 1);
+      } else if (number === 6) {
+        app.toggle('fast');
+      } else if (isFighting() && number > 0 && number <= BUTTONS.length) {
+        const { x, y } = buttonBox(number - 1);
+        app.press({ x: x + 1, y: y + 1 });
+        press(BUTTONS[number - 1].id);
+      } else if (isEnter(code)) {
+        if (isOver()) after[0].act();
+        else show = skip(show);
+      } else if (code === 'Escape' && isOver()) {
+        goOn();
+      }
+    },
+  };
+}

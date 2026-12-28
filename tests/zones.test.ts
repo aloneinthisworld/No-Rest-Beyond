@@ -3,6 +3,7 @@ import { WALK } from '../src/data/walk';
 import { ZONES } from '../src/data/zones';
 import type { Screen, Zone } from '../src/data/zones';
 import { drawWorld } from '../src/ui/world';
+import { standingEnemies } from '../src/world/meet';
 import { createWorld, walk } from '../src/world/walk';
 import { checkZones, exitTaken, firstPlace, screenAt } from '../src/world/zones';
 
@@ -109,7 +110,8 @@ describe('the drawing of a screen', () => {
     const picture = { image: 'picture', white: 'white', width: 2700, height: 1350 } as never;
     const pictures = (name: string) => (asked.push(name), name.startsWith('bg_') ? picture : null);
     const world = { ...createWorld(place.width), camera };
-    drawWorld(pen as unknown as CanvasRenderingContext2D, world, place, 'first', pictures, 0, 0);
+    const enemies = standingEnemies({ zone: 'test', screen: place.id }, place, [], 0);
+    drawWorld(pen as unknown as CanvasRenderingContext2D, world, { screen: place, enemies, dark: 0, closed: 0 }, 'first', pictures, 0);
     return { asked, log };
   }
 

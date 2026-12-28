@@ -35,6 +35,15 @@ export function createWorld(width: number, from: 'left' | 'right' = 'left'): Wor
   return { ...world, camera: cameraFor(world) };
 }
 
+/** The pair stands at any place of a screen, like after a fight. */
+export function createWorldAt(width: number, x: number, facing: 1 | -1): World {
+  const world = createWorld(width, facing === 1 ? 'left' : 'right');
+  const inside = (at: number) => Math.min(width - WALK.edge, Math.max(WALK.edge, at));
+  const human = { ...world.human, x: inside(x) };
+  const animal = { ...world.animal, x: inside(x - facing * WALK.behind) };
+  return { ...world, human, animal, camera: cameraFor({ width, human }) };
+}
+
 /** Where the camera wants to be: the human in the middle, but never outside the world. */
 export function cameraFor({ width, human }: Pick<World, 'width' | 'human'>): number {
   return Math.min(width - VIEW, Math.max(0, human.x - VIEW / 2));

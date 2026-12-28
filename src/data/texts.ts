@@ -80,4 +80,5 @@ export const FIGHT_TEXTS = {
   startBoss: 'Boss fight',
   again: 'Fight again',
   back: 'Back',
+  goOn: 'Go on',
 };

@@ -37,6 +37,8 @@ export const SPEED_BOX: Box = { x: 816, y: 14, width: 130, height: HEIGHT };
 export const AGAIN_BOX: Box = { x: 464, y: 214, width: 196, height: HEIGHT };
 export const BACK_BOX: Box = { x: 464, y: 308, width: 196, height: HEIGHT };
 
+export const AFTER_BOXES = [AGAIN_BOX, BACK_BOX];
+
 export function buttonBox(index: number): Box {
   return { x: GAP + index * (WIDTH + GAP), y: TOP, width: WIDTH, height: HEIGHT };
 }

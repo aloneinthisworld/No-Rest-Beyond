@@ -4,7 +4,7 @@ import { ENEMIES, plainEnemy } from '../data/enemies';
 import type { EnemyId } from '../data/enemies';
 import { EMPTY_BAG } from '../data/items';
 import type { Bag } from '../data/items';
-import type { FightState, Hero } from './types';
+import type { FightState, Hero, Side } from './types';
 
 /** An enemy from the enemy file, or one without a name of this level. */
 export type EnemyChoice = { enemy: EnemyId } | { enemyLevel: number; boss?: boolean };
@@ -14,17 +14,19 @@ export type FightSetup = {
   animal: HeroId;
   level: number;
   bag?: Bag;
+  /** How the heroes come into the fight. Without it they are rested. */
+  start?: Record<Side, { health: number; energy: number }>;
 } & EnemyChoice;
 
-function createHero(id: HeroId, level: number): Hero {
+function createHero(id: HeroId, level: number, start?: { health: number; energy: number }): Hero {
   const stats = statsAtLevel(id, level);
   const health = heroHealth(stats.stm, level);
-  return { id, level, stats, health, maxHealth: health, energy: ENERGY.max };
+  return { id, level, stats, health: start?.health ?? health, maxHealth: health, energy: start?.energy ?? ENERGY.max };
 }
 
 export function createFight(setup: FightSetup): FightState {
-  const human = createHero(setup.human, setup.level);
-  const animal = createHero(setup.animal, setup.level);
+  const human = createHero(setup.human, setup.level, setup.start?.human);
+  const animal = createHero(setup.animal, setup.level, setup.start?.animal);
   const id = 'enemy' in setup ? setup.enemy : null;
   const boss = 'enemyLevel' in setup && (setup.boss ?? false);
   const data = 'enemy' in setup ? ENEMIES[setup.enemy] : plainEnemy(setup.enemyLevel, boss);

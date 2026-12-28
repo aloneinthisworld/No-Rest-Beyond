@@ -8,7 +8,7 @@ import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
 import type { Breath } from './breath';
-import { BUTTONS, AGAIN_BOX, BACK_BOX, SPEED_BOX, buttonBox } from './buttons';
+import { AFTER_BOXES, AGAIN_BOX, BUTTONS, SPEED_BOX, buttonBox } from './buttons';
 import { describeLoss } from './describe';
 import { COLORS, fillBox, text } from './draw';
 import { bar, button } from './kit';
@@ -62,6 +62,8 @@ export function drawFight(
   time = 0,
   /** Only the animals have a wounded painting. */
   animalMood: Mood = USUAL,
+  /** What the buttons after the fight say: one or two. */
+  after: string[] = [FIGHT_TEXTS.again, FIGHT_TEXTS.back],
 ): void {
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   const state = shownState(show, fight);
@@ -93,8 +95,7 @@ export function drawFight(
     text(ctx, FIGHT_TEXTS[state.result], middleOf(AGAIN_BOX), 138, 56, COLORS.open);
     const reward = rewardLine(state);
     if (reward) text(ctx, reward, middleOf(AGAIN_BOX), 184, 24, COLORS.open);
-    button(ctx, AGAIN_BOX, FIGHT_TEXTS.again, true);
-    button(ctx, BACK_BOX, FIGHT_TEXTS.back, true);
+    after.forEach((label, n) => button(ctx, AFTER_BOXES[n], label, true));
     drawNumbers(ctx, show);
   }
 }
