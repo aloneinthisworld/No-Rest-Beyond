@@ -1,8 +1,9 @@
+import { costOf } from '../combat/power';
 import { whyNot } from '../combat/step';
 import type { Choice, FightState } from '../combat/types';
 import { ITEMS } from '../data/items';
 import type { ItemId } from '../data/items';
-import { SKILLS } from '../data/skills';
+import { SKILLS, SKILL_IDS, needsTarget } from '../data/skills';
 import type { SkillId } from '../data/skills';
 import { HERO_NAMES, MENU_TEXTS } from '../data/texts';
 import { choiceFor, whoNeedsEnergy, whoNeedsFood } from './buttons';
@@ -24,6 +25,8 @@ export interface MenuEntry {
   /** The name of the painted icon, or null while this kind of entry has none. */
   icon: string | null;
   choice: Choice;
+  /** The player still has to say for whom. */
+  asks: SkillId | null;
   /** Why it cannot be used now, or null. */
   refusal: string | null;
 }
@@ -53,10 +56,11 @@ export function menuEntries(state: FightState, menu: MenuId): MenuEntry[] {
 
 function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
   const hero = state[state.turn];
-  return (Object.keys(SKILLS) as SkillId[])
-    .filter((id) => SKILLS[id].hero === hero.id && SKILLS[id].button === menu)
+  return SKILL_IDS
+    .filter((id) => hero.skills[id] && SKILLS[id].button === menu)
     .map((id) => {
-      const { name, effect, energy } = SKILLS[id];
+      const { name, effect } = SKILLS[id];
+      const energy = costOf(id, hero.skills[id]!);
       const missing = energy - hero.energy;
       const choice: Choice = { type: 'skill', skill: id };
       return {
@@ -65,9 +69,27 @@ function skillEntries(state: FightState, menu: 'skill' | 'spell'): MenuEntry[] {
         side: MENU_TEXTS.cost(energy),
         icon: iconName(id),
         choice,
+        asks: needsTarget(id) ? id : null,
         refusal: missing > 0 ? MENU_TEXTS.missing(missing) : whyNot(state, choice),
       };
     });
+}
+
+/** For whom? One row for each hero of the pair. */
+export function targetEntries(state: FightState, skill: SkillId): MenuEntry[] {
+  return (['human', 'animal'] as const).map((target) => {
+    const { id, health, maxHealth } = state[target];
+    const choice: Choice = { type: 'skill', skill, target };
+    return {
+      name: HERO_NAMES[id],
+      effect: MENU_TEXTS.targets[SKILLS[skill].kind === 'swap' ? 'swap' : 'shield'],
+      side: MENU_TEXTS.health(health, maxHealth),
+      icon: iconName(skill),
+      choice,
+      asks: null,
+      refusal: whyNot(state, choice),
+    };
+  });
 }
 
 /** Like icon_bonebreaker_rose: the skill and its hero. */
@@ -89,6 +111,7 @@ function itemEntries(state: FightState): MenuEntry[] {
         side: MENU_TEXTS.left(state.bag[id]),
         icon: null,
         choice,
+        asks: null,
         refusal: whyNot(state, choice),
       };
     });

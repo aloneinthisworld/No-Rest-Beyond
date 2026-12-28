@@ -4,13 +4,14 @@ import { seededRandom } from '../combat/random';
 import { step, whyNot } from '../combat/step';
 import type { Choice, FightState } from '../combat/types';
 import { FEEL } from '../data/feel';
+import type { SkillId } from '../data/skills';
 import { FIGHT_TEXTS, HERO_NAMES, REFUSALS } from '../data/texts';
 import { AFTER_BOXES, BUTTONS, SPEED_BOX, buttonAt, buttonBox, choiceFor } from '../ui/buttons';
 import type { ButtonId } from '../ui/buttons';
 import { describe } from '../ui/describe';
 import { drawFight } from '../ui/fight';
-import { isMenu, menuEntries, rowAt } from '../ui/menu';
-import type { MenuId } from '../ui/menu';
+import { isMenu, menuEntries, rowAt, targetEntries } from '../ui/menu';
+import type { MenuEntry, MenuId } from '../ui/menu';
 import { USUAL, nextMood } from '../ui/mood';
 import { isInside } from '../ui/screen';
 import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from '../ui/show';
@@ -31,6 +32,8 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
   let lines: string[] = [];
   /** The open list, or null. */
   let menu: MenuId | null = null;
+  /** The skill that waits for a target, or null. Its list lies over the menu. */
+  let asking: SkillId | null = null;
   /** Hits and numbers that are being played. The fight itself never waits for them. */
   let show = newShow(fight.merged ? FEEL.mergeWait + FEEL.mergeTime : 0);
   /** The heroes breathe with this. It stands still while a hit freezes the picture. */
@@ -49,6 +52,13 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
   /** It goes on only when the player has seen how the fight ended. */
   const isOver = () => !isFighting() && !isWaiting(show);
 
+  const list = (): MenuEntry[] | null => (asking ? targetEntries(fight, asking) : menu && menuEntries(fight, menu));
+  /** One list back, from the target to the menu and from there to the buttons. */
+  function back(): void {
+    if (asking) asking = null;
+    else menu = null;
+  }
+
   function press(button: ButtonId): void {
     if (!isMenu(button)) {
       choose(choiceFor(button));
@@ -62,8 +72,10 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
 
   /** An entry that cannot be used does nothing, and the list stays open. */
   function pressRow(row: number): void {
-    const entry = menu && menuEntries(fight, menu)[row];
-    if (entry?.refusal === null) choose(entry.choice);
+    const entry = list()?.[row];
+    if (entry?.refusal !== null || !entry) return;
+    if (entry.asks) asking = entry.asks;
+    else choose(entry.choice);
   }
 
   function choose(choice: Choice): void {
@@ -76,7 +88,7 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
       fight = result.state;
       lines = describe(result.events, fight);
     }
-    menu = null;
+    menu = asking = null;
   }
 
   return {
@@ -85,14 +97,13 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
       show = isPlaying(show) ? tick(show, time * (app.settings.fast ? FEEL.fastTimes : 1)) : show;
       if (show.frozen === 0) breathing += time;
       animalMood = nextMood(animalMood, shownState(show, fight).animal, time);
-      const list = menu && menuEntries(fight, menu);
       const labels = after.map(({ label }) => label);
-      drawFight(ctx, fight, lines, list, show, app.settings, app.pictures, breathing, animalMood, labels);
+      drawFight(ctx, fight, lines, list(), show, app.settings, app.pictures, breathing, animalMood, labels);
     },
     down(point) {
       if (menu) {
-        const row = rowAt(point, menuEntries(fight, menu).length);
-        if (row === null) menu = null;
+        const row = rowAt(point, list()!.length);
+        if (row === null) menu = asking = null;
         else pressRow(row);
       } else if (isInside(point, SPEED_BOX)) {
         app.toggle('fast');
@@ -107,7 +118,7 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
     key(code) {
       const number = numberOf(code);
       if (menu) {
-        if (code === 'Escape') menu = null;
+        if (code === 'Escape') back();
         else if (number > 0) pressRow(number - 1);
       } else if (number === 6) {
         app.toggle('fast');

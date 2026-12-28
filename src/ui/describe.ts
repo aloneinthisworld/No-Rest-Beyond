@@ -28,10 +28,37 @@ export function describe(events: FightEvent[], state: FightState): string[] {
         if (event.critical) line.push(FIGHT_TEXTS.critical);
         if (event.from !== 'enemy') line.push(FIGHT_TEXTS.hit(name(event.from), event.amount));
         else if (event.to !== 'enemy') line.push(FIGHT_TEXTS.enemyHit(foe, name(event.to), event.amount));
+        if (event.stopped) line.push(FIGHT_TEXTS.shieldHolds(event.stopped));
         break;
       case 'bigAttack':
         line = enemy;
         line.push(FIGHT_TEXTS.bigAttack);
+        break;
+      case 'bleed':
+        line = enemy;
+        line.push(FIGHT_TEXTS.bleeds(foe, event.amount));
+        break;
+      case 'dodged':
+        line = enemy;
+        line.push(FIGHT_TEXTS.dodged(name(event.who)));
+        break;
+      case 'shield':
+        line.push(FIGHT_TEXTS.shield(name(event.to), event.amount));
+        break;
+      case 'taunted':
+        line.push(FIGHT_TEXTS.taunted(foe, name(event.to)));
+        break;
+      case 'again':
+        line.push(FIGHT_TEXTS.actsAgain(name('animal')));
+        break;
+      case 'echo':
+        line.push(FIGHT_TEXTS.echo(name('animal')));
+        break;
+      case 'hidden':
+        line.push(FIGHT_TEXTS.hidden(name(event.who)));
+        break;
+      case 'breeze':
+        line.push(FIGHT_TEXTS.breeze);
         break;
       case 'heal':
         line.push(FIGHT_TEXTS.heal(name(event.to), event.amount));

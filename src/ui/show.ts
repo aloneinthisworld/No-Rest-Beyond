@@ -44,22 +44,24 @@ export function addEvents(show: Show, events: FightEvent[], before: FightState):
   for (const event of events) {
     if (event.type === 'broken') broken = true;
     if (event.type === 'bigAttack') big = true;
-    if (event.type !== 'damage' && event.type !== 'heal') continue;
+    if (event.type === 'dodged') big = false;
+    if (event.type !== 'damage' && event.type !== 'heal' && event.type !== 'bleed') continue;
 
-    const isHit = event.type === 'damage';
-    const critical = isHit && event.critical;
+    const isHit = event.type !== 'heal';
+    const critical = event.type === 'damage' && event.critical;
+    const on = event.type === 'bleed' ? 'enemy' : event.to;
     landings.push({
-      on: event.to,
+      on,
       words: isHit ? `${event.amount}${critical ? '!' : ''}` : `+${event.amount}`,
-      kind: !isHit ? 'heal' : broken ? 'break' : critical ? 'critical' : 'normal',
+      kind: !isHit ? 'heal' : event.type === 'bleed' ? 'bleed' : broken ? 'break' : critical ? 'critical' : 'normal',
       start,
       side: landings.at(-1)?.side === 1 ? -1 : 1,
       isHit,
       heavy: broken || big,
-      healthBefore: health[event.to],
+      healthBefore: health[on],
       landed: false,
     });
-    health[event.to] = Math.max(0, health[event.to] + (isHit ? -event.amount : event.amount));
+    health[on] = Math.max(0, health[on] + (isHit ? -event.amount : event.amount));
     broken = big = false;
     start += FEEL.gap;
   }

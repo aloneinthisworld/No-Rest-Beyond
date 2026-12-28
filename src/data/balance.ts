@@ -39,6 +39,9 @@ export const ATTACK = { base: 4, perStat: 0.6 };
 export const SKILL = { base: 6, perStat: 1 };
 /** Healing for both heroes of a pair. */
 export const HEAL = { base: 12, perLevel: 2, perStat: 1 };
+/** Healing for both heroes at the end of each round, for some rounds. */
+export const BREEZE = { base: 5, perLevel: 1, perStat: 1 / 3, rounds: 3 };
+export const SHIELD = { base: 15, perLevel: 3 };
 export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
 
 /** Damage goes up or down by at most this share. */

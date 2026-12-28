@@ -3,7 +3,7 @@ import { FEEL } from '../src/data/feel';
 import { LOOKS, numberAt } from '../src/ui/numbers';
 
 it('each kind of number has its own colour, and the best hits are the biggest', () => {
-  expect(new Set(Object.values(LOOKS).map((look) => look.color)).size).toBe(4);
+  expect(new Set(Object.values(LOOKS).map((look) => look.color)).size).toBe(5);
   expect(LOOKS.break.size).toBeGreaterThan(LOOKS.critical.size);
   expect(LOOKS.critical.size).toBeGreaterThan(LOOKS.normal.size);
 });

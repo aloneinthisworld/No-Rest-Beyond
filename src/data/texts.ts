@@ -17,6 +17,9 @@ export const REFUSALS = {
   energy: (missing: number) => `Needs ${missing} more energy.`,
   notYours: 'This hero does not know that skill.',
   over: 'The fight is over.',
+  noTurn: 'The enemy has no turn now.',
+  alone: 'There is no friend beside you now.',
+  already: 'This is already waiting.',
   nothingThere: (hero: string, button: string) => `${hero} has nothing under ${button} yet.`,
 };
 
@@ -92,6 +95,8 @@ export const MENU_TEXTS = {
   left: (count: number) => `${count} left`,
   pair: 'the pair',
   missing: (missing: number) => `Needs ${missing} more`,
+  health: (health: number, full: number) => `${health} of ${full} health`,
+  targets: { swap: 'Takes the next hit.', shield: 'Gets the shield.' },
 };
 
 export const FIGHT_TEXTS = {
@@ -108,6 +113,15 @@ export const FIGHT_TEXTS = {
   broken: 'Broken!',
   stopped: 'The enemy loses its turn.',
   bigAttack: 'Big attack!',
+  bleeds: (enemy: string, amount: number) => `The ${enemy} bleeds for ${amount}.`,
+  dodged: (hero: string) => `It misses ${hero}.`,
+  shield: (hero: string, amount: number) => `${hero} has a shield of ${amount}.`,
+  shieldHolds: (amount: number) => `The shield stops ${amount}.`,
+  taunted: (enemy: string, hero: string) => `The ${enemy} looks at ${hero}.`,
+  actsAgain: (hero: string) => `${hero} acts twice now.`,
+  echo: (hero: string) => `${hero}'s next hitting skill hits twice.`,
+  hidden: (hero: string) => `${hero} is gone.`,
+  breeze: 'A cool breeze blows.',
   heal: (hero: string, amount: number) => `${hero} gets ${amount} health.`,
   drink: (who: string, amount: number) => `${who} gets ${amount} energy.`,
   pair: 'The pair',
