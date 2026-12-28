@@ -5,6 +5,7 @@ import type { EnemyData, EnemyId, PlainEnemy } from '../data/enemies';
 import type { Bag } from '../data/items';
 import { SKILL_IDS, SKILLS, TEST_SKILLS } from '../data/skills';
 import type { Learned } from '../data/skills';
+import { FIGHT_TEXTS } from '../data/texts';
 import type { Trick, TrickOf } from '../data/tricks';
 import type { FightState, Hero, Side } from './types';
 
@@ -66,7 +67,7 @@ export function createFight(setup: FightSetup): FightState {
   const id = 'enemy' in setup ? setup.enemy : null;
   const boss = 'enemyLevel' in setup && (setup.boss ?? false);
   const data: EnemyData | PlainEnemy = 'enemy' in setup ? ENEMIES[setup.enemy] : plainEnemy(setup.enemyLevel, boss);
-  const { name, level, bigAttack, snorts, tricks = [] } = data;
+  const { level, bigAttack, snorts, tricks = [] } = data;
   const golden = setup.golden ?? false;
   const health = data.health * (golden ? GOLDEN.healthTimes : 1);
   const damage = data.damage * (golden ? GOLDEN.damageTimes : 1);
@@ -82,7 +83,7 @@ export function createFight(setup: FightSetup): FightState {
     animal,
     enemy: {
       id,
-      name,
+      name: golden ? FIGHT_TEXTS.golden(data.name) : data.name,
       level,
       boss,
       health,

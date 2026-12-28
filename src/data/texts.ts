@@ -171,11 +171,24 @@ export const DEPTH_PAGE_TEXTS = {
   rate: (rate: number) => `${rate} per second`,
 };
 
+/** One short sentence for each sign beside a fighter. */
+const rounds = (count: number) => (count === 1 ? '1 more round' : `${count} more rounds`);
+export const SIGN_TEXTS = {
+  open: () => 'Open: the next Break does double damage.',
+  bleed: (count: number) => `Bleed: loses health for ${rounds(count)}.`,
+  poison: (count: number) => `Poison: loses health for ${rounds(count)}.`,
+  slowed: () => 'Slowed: the next hit is much weaker.',
+  shield: (count: number) => `Shield: stops the next ${count} damage.`,
+  stone: (count: number) => `Stone: cannot act for ${rounds(count)}.`,
+};
+
 export const MENU_TEXTS = {
   cost: (energy: number) => `${energy} energy`,
   left: (count: number) => `${count} left`,
   pair: 'the pair',
   friend: 'one friend',
+  more: 'More',
+  page: (page: number, pages: number) => `${page} of ${pages}`,
   missing: (missing: number) => `Needs ${missing} more`,
   health: (health: number, full: number) => `${health} of ${full} health`,
   targets: { swap: 'Takes the next hit.', shield: 'Gets the shield.' },
@@ -228,6 +241,7 @@ export const FIGHT_TEXTS = {
   won: 'You won',
   lost: 'You lost',
   fled: 'You got away',
+  golden: (enemy: string) => `Golden ${enemy}`,
   boss: 'Boss',
   start: 'Fight',
   startBoss: 'Boss fight',

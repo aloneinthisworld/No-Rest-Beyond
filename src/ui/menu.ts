@@ -22,7 +22,8 @@ export interface MenuEntry {
   side: string;
   /** The name of the painted icon, or null while this kind of entry has none. */
   icon: string | null;
-  choice: Choice;
+  /** Null for the row that turns the page. */
+  choice: Choice | null;
   /** The player still has to say for whom. */
   asks: SkillId | null;
   /** Why it cannot be used now, or null. */
@@ -113,6 +114,24 @@ function itemEntries(state: FightState): MenuEntry[] {
         refusal: whyNot(state, choice),
       };
     });
+}
+
+/** At most five rows at once. A longer list gets pages, and its last row turns them. */
+export function pageOf(entries: MenuEntry[], page: number): MenuEntry[] {
+  if (entries.length <= MENU_SIZE) return entries;
+  const size = MENU_SIZE - 1;
+  const pages = Math.ceil(entries.length / size);
+  const start = (page % pages) * size;
+  const more: MenuEntry = {
+    name: MENU_TEXTS.more,
+    effect: '',
+    side: MENU_TEXTS.page((page % pages) + 1, pages),
+    icon: null,
+    choice: null,
+    asks: null,
+    refusal: null,
+  };
+  return [...entries.slice(start, start + size), more];
 }
 
 /** A menu button is usable when at least one entry under it is. */

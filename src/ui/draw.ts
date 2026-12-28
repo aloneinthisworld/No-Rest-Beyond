@@ -20,6 +20,7 @@ export const COLORS = {
   soraya: '#75537f',
   dexter: '#8b9099',
   enemy: '#6d4a45',
+  golden: '#c9963a',
   breath: '#8f8a86',
   flash: '#ffffff',
 };

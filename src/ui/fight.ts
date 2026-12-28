@@ -8,9 +8,12 @@ import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
 import { STILL, breathAt } from './breath';
 import type { Breath } from './breath';
 import { AFTER_BOXES, AGAIN_BOX, BUTTONS, SPEED_BOX, buttonBox } from './buttons';
-import { describeLoss } from './describe';
+import { describeLoss, split } from './describe';
 import { COLORS, fillBox, text } from './draw';
 import { bar, button } from './kit';
+import { drawGoldLight, drawSparks } from './lights';
+import { drawSigns, signAt, signsOf } from './signs';
+import type { Sign } from './signs';
 import { drawMenu, isButtonUsable } from './menu';
 import type { MenuEntry } from './menu';
 import { USUAL, isChanging } from './mood';
@@ -19,7 +22,7 @@ import type { Settings } from '../save/settings';
 import { drawNumber } from './numbers';
 import type { Picture, Pictures } from './pictures';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
-import type { Box } from './screen';
+import type { Box, Point } from './screen';
 import { isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
 import type { Show } from './show';
 import { drawFloor, drawShadow } from './shadow';
@@ -74,7 +77,7 @@ export function drawFight(
   drawFloor(ctx, -FEEL.shake, GROUND, GAME_WIDTH + 2 * FEEL.shake);
   drawHero(ctx, state, 'human', show, pictures, time, null);
   drawHero(ctx, state, 'animal', show, pictures, time, animalMood);
-  drawEnemy(ctx, state, show, pictures);
+  drawEnemy(ctx, state, show, pictures, time);
   if (isSnorting(state) && !isWaiting(show)) PUFFS.forEach((puff) => fillBox(ctx, puff, COLORS.breath));
   ctx.restore();
 
@@ -83,7 +86,7 @@ export function drawFight(
   // The second line is the enemy's answer, so it waits until that has landed.
   // After a lost fight the lines say what brought the pair down.
   const visible = isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : lines;
-  visible.forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
+  visible.flatMap((line) => split(line)).forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
 
   if (state.result === 'fighting') {
     text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28, 24, COLORS.open);
@@ -167,20 +170,25 @@ function drawHero(
   drawBody(ctx, body, picture, hero.health, COLORS[hero.id], white, hero.health > 0 ? breathAt(hero.id, time) : STILL);
   if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
   drawName(ctx, place, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
+  drawSigns(ctx, healthBox(place), signsOf(state, side));
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show, pictures: Pictures): void {
+function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show, pictures: Pictures, time: number): void {
   const { enemy } = state;
   const { push, flash } = looksOf(show, 'enemy');
   const picture = enemy.id && pictures(`enemy_${enemy.id.toLowerCase()}_idle`);
   const place = enemyPlace(picture);
   const body = pushed(place, push);
-  drawBody(ctx, body, picture, enemy.health, COLORS.enemy, flash);
+  const shines = enemy.golden && enemy.health > 0;
+  if (shines) drawGoldLight(ctx, middleOf(body), GROUND, body.height, time);
+  drawBody(ctx, body, picture, enemy.health, enemy.golden ? COLORS.golden : COLORS.enemy, flash);
+  if (shines) drawSparks(ctx, middleOf(body), GROUND, body.width, body.height, time);
   if (enemy.open && enemy.health > 0) {
     outline(ctx, body);
-    text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, COLORS.open);
+    text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, enemy.golden && !picture ? COLORS.night : COLORS.open);
   }
   drawName(ctx, place, enemy.name, enemy.health, enemy.maxHealth);
+  drawSigns(ctx, healthBox(place), signsOf(state, 'enemy'));
 }
 
 function standing(who: Actor, { width, height }: Size): Box {
@@ -224,8 +232,25 @@ function outline(ctx: CanvasRenderingContext2D, body: Box): void {
 }
 
 function drawName(ctx: CanvasRenderingContext2D, body: Box, name: string, health: number, max: number): void {
-  const middle = middleOf(body);
+  text(ctx, name, middleOf(body), body.y - 48, 21);
+  bar(ctx, healthBox(body), health, max, COLORS.health);
+}
+
+function healthBox(body: Box): Box {
   const width = Math.max(130, body.width);
-  text(ctx, name, middle, body.y - 48, 21);
-  bar(ctx, { x: middle - width / 2, y: body.y - 34, width, height: 20 }, health, max, COLORS.health);
+  return { x: middleOf(body) - width / 2, y: body.y - 34, width, height: 20 };
+}
+
+/** The sign under a finger, or null. */
+export function findSign(point: Point, state: FightState, pictures: Pictures): Sign | null {
+  const places: Record<Actor, Box> = {
+    human: standing('human', heroSize(state.human.id, pictures(`hero_${state.human.id}_usual`))),
+    animal: standing('animal', heroSize(state.animal.id, pictures(`hero_${state.animal.id}_usual`))),
+    enemy: enemyPlace(state.enemy.id && pictures(`enemy_${state.enemy.id.toLowerCase()}_idle`)),
+  };
+  for (const who of ['human', 'animal', 'enemy'] as const) {
+    const sign = signAt(point, healthBox(places[who]), signsOf(state, who));
+    if (sign) return sign;
+  }
+  return null;
 }

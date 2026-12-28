@@ -18,7 +18,7 @@ import type { Placed, Screen } from '../data/zones';
 import type { Standing } from '../world/meet';
 import type { Walker, World } from '../world/walk';
 import { breathAt } from './breath';
-import { drawGlow } from './lights';
+import { drawGlow, drawGoldLight, drawSparks } from './lights';
 import { ACTION_BOX, WORLD_BACK_BOX } from './buttons';
 import { COLORS, fillBox } from './draw';
 import { button } from './kit';
@@ -67,7 +67,10 @@ export function drawWorld(
   }
   for (const enemy of enemies) {
     const name = `enemy_${enemy.id.toLowerCase()}_idle`;
-    drawPlaced(ctx, enemy, name, ENEMY_BODY, ENEMY_PICTURE_HEIGHT, COLORS.enemy, camera, pictures, enemy.facing);
+    const x = enemy.x - camera;
+    if (enemy.golden) drawGoldLight(ctx, x, GROUND, ENEMY_PICTURE_HEIGHT, time);
+    drawPlaced(ctx, enemy, name, ENEMY_BODY, ENEMY_PICTURE_HEIGHT, enemy.golden ? COLORS.golden : COLORS.enemy, camera, pictures, enemy.facing);
+    if (enemy.golden) drawSparks(ctx, x, GROUND, ENEMY_BODY.width, ENEMY_PICTURE_HEIGHT, time);
   }
   drawWalker(ctx, PAIRS[pair].animal, animal, camera, pictures, time);
   drawWalker(ctx, PAIRS[pair].human, human, camera, pictures, time);

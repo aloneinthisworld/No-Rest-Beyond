@@ -31,7 +31,7 @@ export function describe(events: FightEvent[], state: FightState): string[] {
         if (event.from === 'enemy') line = enemy;
         if (event.critical) line.push(FIGHT_TEXTS.critical);
         if (event.from !== 'enemy') line.push(FIGHT_TEXTS.hit(name(event.from), event.amount));
-        else if (event.to !== 'enemy') line.push(FIGHT_TEXTS.enemyHit(foe, name(event.to), event.amount));
+        else if (event.to !== 'enemy' && event.amount > 0) line.push(FIGHT_TEXTS.enemyHit(foe, name(event.to), event.amount));
         if (event.stopped) line.push(FIGHT_TEXTS.shieldHolds(event.stopped));
         break;
       case 'bigAttack':
@@ -110,4 +110,15 @@ export function describe(events: FightEvent[], state: FightState): string[] {
     }
   }
   return [heroes, enemy].filter((words) => words.length > 0).map((words) => words.join(' '));
+}
+
+/** Splits a line between its sentences, so that it fits between the edges of the screen. */
+export function split(line: string, most = 62): string[] {
+  const lines: string[] = [];
+  for (const sentence of line.split(/(?<=[.!]) /)) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + sentence.length < most) lines[lines.length - 1] = `${last} ${sentence}`;
+    else lines.push(sentence);
+  }
+  return lines;
 }

@@ -9,8 +9,9 @@ import { FIGHT_TEXTS, HERO_NAMES, REFUSALS } from '../data/texts';
 import { AFTER_BOXES, BUTTONS, SPEED_BOX, buttonAt, buttonBox, choiceFor } from '../ui/buttons';
 import type { ButtonId } from '../ui/buttons';
 import { describe } from '../ui/describe';
-import { drawFight } from '../ui/fight';
-import { isMenu, menuEntries, rowAt, targetEntries } from '../ui/menu';
+import { drawFight, findSign } from '../ui/fight';
+import { signWords } from '../ui/signs';
+import { isMenu, menuEntries, pageOf, rowAt, targetEntries } from '../ui/menu';
 import type { MenuEntry, MenuId } from '../ui/menu';
 import { USUAL, nextMood } from '../ui/mood';
 import { isInside } from '../ui/screen';
@@ -34,6 +35,8 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
   let menu: MenuId | null = null;
   /** The skill that waits for a target, or null. Its list lies over the menu. */
   let asking: SkillId | null = null;
+  /** The page of a long list. */
+  let page = 0;
   /** Hits and numbers that are being played. The fight itself never waits for them. */
   let show = newShow(fight.merged ? FEEL.mergeWait + FEEL.mergeTime : 0);
   /** The heroes breathe with this. It stands still while a hit freezes the picture. */
@@ -52,7 +55,8 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
   /** It goes on only when the player has seen how the fight ended. */
   const isOver = () => !isFighting() && !isWaiting(show);
 
-  const list = (): MenuEntry[] | null => (asking ? targetEntries(fight, asking) : menu && menuEntries(fight, menu));
+  const list = (): MenuEntry[] | null => 
+    asking ? targetEntries(fight, asking) : menu && pageOf(menuEntries(fight, menu), page);
   /** One list back, from the target to the menu and from there to the buttons. */
   function back(): void {
     if (asking) asking = null;
@@ -64,6 +68,7 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
       choose(choiceFor(button));
     } else if (menuEntries(fight, button).length > 0) {
       menu = button;
+      page = 0;
     } else {
       const label = BUTTONS.find(({ id }) => id === button)!.label;
       lines = [button === 'item' ? REFUSALS.noneLeft : REFUSALS.nothingThere(HERO_NAMES[fight[fight.turn].id], label)];
@@ -75,6 +80,7 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
     const entry = list()?.[row];
     if (entry?.refusal !== null || !entry) return;
     if (entry.asks) asking = entry.asks;
+    else if (!entry.choice) page += 1;
     else choose(entry.choice);
   }
 
@@ -111,7 +117,9 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
         press(buttonAt(point)!);
       } else {
         const next = isOver() && after.find((_, n) => isInside(point, AFTER_BOXES[n]));
+        const sign = isFighting() && !isWaiting(show) && findSign(point, fight, app.pictures);
         if (next) next.act();
+        else if (sign) lines = [signWords(sign)];
         else show = skip(show);
       }
     },
