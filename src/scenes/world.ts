@@ -9,7 +9,9 @@ import {
   BAG_TEXTS,
   FIGHT_TEXTS,
   HERO_NAMES,
+  MAP_TEXTS,
   MENU_PANEL_TEXTS,
+  PARTY_TEXTS,
   QUEST_TEXTS,
   SAVE_TEXTS,
   SETTING_TEXTS,
@@ -21,7 +23,9 @@ import {
 import { WALK } from '../data/walk';
 import { ZONES } from '../data/zones';
 import { afterFight, breathe, fightWith, goTo, restAt } from '../game/game';
-import type { Game } from '../game/game';
+import type { Game, Lamp } from '../game/game';
+import { inParty, otherPair, partyAt } from '../game/party';
+import { travelTo } from '../game/travel';
 import { levelOf } from '../game/levels';
 import { signOf, wishOf } from '../game/people';
 import { finishQuest, happened, startQuest } from '../game/quests';
@@ -42,6 +46,7 @@ import { exitTaken, screenAt } from '../world/zones';
 import { createBag } from './bag';
 import { createFightScene } from './fight';
 import { createLevelUp } from './level-up';
+import { createMap } from './map';
 import { createMenu } from './menu';
 import { createMessage } from './message';
 import type { Answer, Desk, Panel } from './panel';
@@ -69,6 +74,9 @@ interface Arrival {
 
 /** Walking through the world. The game says where the pair is and who is left. */
 export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes, says }: Arrival = {}): Scene {
+  /** Where only one pair walks, it is that pair. */
+  const settle = (next: Game) => (app.game = game = inParty(next, partyAt(ZONES, next)));
+  settle(game);
   const widthOf = () => screenAt(ZONES, game.place).width;
   let world = game.x === 0 ? createWorld(widthOf()) : createWorldAt(widthOf(), game.x, facing);
   /** The fingers and keys that walk. */
@@ -149,12 +157,32 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         { label: BAG_TEXTS.open, act: () => open(createBag(desk, leave(openMenu))) },
         { label: TALENT_TEXTS.title, act: () => openTalents(openMenu) },
         { label: QUEST_TEXTS.open, act: () => open(createQuestLog(game, openMenu)) },
+        { label: MAP_TEXTS.open, act: () => open(createMap(game, travel, openMenu)) },
+        ...(partyAt(ZONES, game) === 'all' ? [{ label: PARTY_TEXTS.swap, act: swap }] : []),
         { label: SETTING_TEXTS.title, act: () => open(createSettings(app, openMenu)) },
         { label: MENU_PANEL_TEXTS.save, act: openSaves },
         { label: MENU_PANEL_TEXTS.title_screen, act: goBack },
         { label: MENU_PANEL_TEXTS.close, act: close },
       ]),
     );
+  }
+
+  /** The other pair takes over. */
+  function welcome(): void {
+    const { human, animal } = PAIRS[game.pair];
+    open(createMessage(PARTY_TEXTS.comes(HERO_NAMES[human], HERO_NAMES[animal]), [PARTY_TEXTS.line], [goOn]));
+  }
+
+  function travel(lamp: Lamp): void {
+    change({ ...game, x: world.human.x });
+    app.go(createWorldScene(app, travelTo(game, lamp)));
+    app.save();
+  }
+
+  function swap(): void {
+    change(otherPair(game));
+    app.save();
+    close();
   }
 
   const desk: Desk = { game: () => game, change, open };
@@ -290,9 +318,11 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     if (next) {
       const { width } = screenAt(ZONES, next.place);
       world = createWorld(width, next.from);
-      change(goTo(game, next.place, world.human.x));
+      const { pair } = game;
+      settle(goTo(game, next.place, world.human.x));
       app.save();
       arrived = 0;
+      if (game.pair !== pair) welcome();
       fledFrom = null;
     }
     if (fledFrom && isCalm(enemies(), world.human.x, fledFrom)) fledFrom = null;

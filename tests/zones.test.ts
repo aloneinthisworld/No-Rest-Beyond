@@ -18,7 +18,7 @@ const screen = (id: string, more: Partial<Screen> = {}): Screen => ({
   music: 'music_test_01',
   ...more,
 });
-const zone = (...screens: Screen[]): Zone[] => [{ id: 'test', name: 'Test', screens }];
+const zone = (...screens: Screen[]): Zone[] => [{ id: 'test', name: 'Test', party: 'first', screens }];
 /** Two screens that lead to each other. */
 const pairOfScreens = () =>
   zone(screen('a', { exits: { right: { screen: 'b' } } }), screen('b', { exits: { left: { screen: 'a' } } }));

@@ -52,7 +52,8 @@ export function decode(words: string | null, zones: Zone[], upgrades = UPGRADES,
 /** A place that is no longer in the zones would break the game, so the pair then stands at the beginning. */
 function fit(game: Game, zones: Zone[]): Game {
   const { place, x, lamp } = newGame(zones);
-  const safe = findScreen(zones, game.lamp.place) ? game : { ...game, lamp };
+  const lamps = game.lamps.filter((known) => findScreen(zones, known.place));
+  const safe = { ...game, lamps, lamp: findScreen(zones, game.lamp.place) ? game.lamp : lamp };
   return findScreen(zones, game.place) ? safe : { ...safe, place, x, beaten: [] };
 }
 

@@ -144,6 +144,21 @@ export const CODE_TEXTS = {
   play: 'Play it',
 };
 
+export const MAP_TEXTS = {
+  open: 'Map',
+  title: 'The road',
+  /** The two journeys. */
+  upper: 'Soraya and Dexter',
+  lower: 'Viktor and Rose',
+  here: 'You are here.',
+  unknown: 'Not known yet',
+  unknownLine: 'You have no lamp there.',
+  lamps: 'Your lamp still burns there.',
+  notNow: 'You cannot leave now.',
+  go: (lamp: number | null) => (lamp === null ? 'Go there' : `Lamp ${lamp}`),
+};
+export const PARTY_TEXTS = { swap: 'Other pair', comes: (human: string, animal: string) => `${human} and ${animal}`, line: 'They go on from here.' };
+
 export const PAUSE_TEXTS = { title: 'The road waits.', goOn: 'Continue' };
 
 /** Only for testing. Take it out before release. */

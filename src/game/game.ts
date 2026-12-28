@@ -9,6 +9,7 @@ import { ENEMIES } from '../data/enemies';
 import type { EnemyId } from '../data/enemies';
 import type { GearId } from '../data/gear';
 import type { Bag } from '../data/items';
+import { MEET } from '../data/meet';
 import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
 import type { QuestId } from '../data/quests';
@@ -28,6 +29,12 @@ import type { QuestState } from './quests';
 export interface Condition {
   health: number;
   energy: number;
+}
+
+/** Where a lamp stands. */
+export interface Lamp {
+  place: Place;
+  x: number;
 }
 
 /** The whole journey. It holds only plain data, so that it can be saved, and nothing here changes it in place. */
@@ -62,7 +69,9 @@ export interface Game {
   /** Decides who is golden. It changes whenever the enemies come back. */
   seed: number;
   /** The last lamp they rested at. Before the first one, they wake where the journey began. */
-  lamp: { place: Place; x: number };
+  lamp: Lamp;
+  /** Every lamp they rested at. The map leads there. */
+  lamps: Lamp[];
 }
 
 const HEROES: HeroId[] = ['viktor', 'rose', 'soraya', 'dexter'];
@@ -72,8 +81,9 @@ const FIRST_BAG: Bag = { honeyBread: 2, mintTea: 0 };
 
 export function newGame(zones: Zone[], seed = 1): Game {
   const place = firstPlace(zones);
+  const { party } = zones[0];
   return rested({
-    pair: 'first',
+    pair: party === 'all' ? 'first' : party,
     xp: 0,
     skills: { ...FIRST_SKILLS },
     bag: { ...FIRST_BAG },
@@ -91,6 +101,7 @@ export function newGame(zones: Zone[], seed = 1): Game {
     beaten: [],
     seed,
     lamp: { place, x: 0 },
+    lamps: [],
   });
 }
 
@@ -130,8 +141,13 @@ const allBack = ({ seed }: Game) => ({ beaten: [], seed: seed + 1 });
 
 /** Resting at a lamp: everyone is well again, and so are the enemies. This is where the pair wakes after a lost fight. */
 export function restAt(game: Game, x: number): Game {
-  return { ...rested(game), x, ...allBack(game), lamp: { place: game.place, x } };
+  const lamp = { place: game.place, x };
+  const isKnown = game.lamps.some((other) => isSameLamp(other, lamp));
+  return { ...rested(game), x, ...allBack(game), lamp, lamps: isKnown ? game.lamps : [...game.lamps, lamp] };
 }
+
+/** Nobody rests twice at exactly the same spot, so near is the same lamp. */
+const isSameLamp = (a: Lamp, b: Lamp) => a.place.zone === b.place.zone && a.place.screen === b.place.screen && Math.abs(a.x - b.x) < 2 * MEET.near;
 
 /** Energy comes back while nobody fights. Health does not. */
 export function breathe(game: Game, time: number): Game {
