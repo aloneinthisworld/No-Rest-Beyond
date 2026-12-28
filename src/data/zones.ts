@@ -1,5 +1,7 @@
 import type { EnemyId } from './enemies';
 import type { PairId } from './pairs';
+import { ZONE01 } from './places/zone01';
+import { ZONE02 } from './places/zone02';
 
 /** Who walks through a zone. */
 export type Party = PairId | 'all';
@@ -45,60 +47,8 @@ export interface Zone {
 }
 
 /**
- * The whole world. To add a screen, copy one, give it its own id, and let an exit lead to it.
- * Nothing else has to change. The game checks this list when it starts and says what is wrong.
+ * The whole world, one file for each zone in the folder places. To add a screen, copy one in its zone,
+ * give it its own id, and let an exit lead to it. To add a zone, copy a file and write its name here.
+ * Nothing else has to change. The game checks everything when it starts and says what is wrong.
  */
-export const ZONES: Zone[] = [
-  {
-    id: 'zone01',
-    name: 'Zone 1',
-    party: 'first',
-    // Two test screens, until the real places are painted.
-    screens: [
-      {
-        id: 'meadow',
-        background: 'bg_zone01_a',
-        width: 1600,
-        enemies: [{ id: 'thornBoar', x: 1110 }],
-        people: [{ id: 'traveler', x: 330 }],
-        objects: [
-          { id: 'lamp', x: 520 },
-          { id: 'shop', x: 800 },
-        ],
-        exits: { right: { screen: 'road' } },
-        music: 'music_zone01_01',
-      },
-      {
-        id: 'road',
-        background: 'bg_zone01_b',
-        width: 2000,
-        enemies: [
-          { id: 'thornBoar', x: 900 },
-          { id: 'thornBoar', x: 1500 },
-        ],
-        people: [],
-        objects: [],
-        exits: { left: { screen: 'meadow' }, right: { zone: 'zone02', screen: 'gate' } },
-        music: 'music_zone01_01',
-      },
-    ],
-  },
-  {
-    id: 'zone02',
-    name: 'Zone 2',
-    party: 'second',
-    // One test screen, to see the other pair and to travel.
-    screens: [
-      {
-        id: 'gate',
-        background: 'bg_zone02_a',
-        width: 1500,
-        enemies: [{ id: 'thornBoar', x: 1150 }],
-        people: [],
-        objects: [{ id: 'lamp', x: 480 }],
-        exits: { left: { zone: 'zone01', screen: 'road' } },
-        music: 'music_zone02_01',
-      },
-    ],
-  },
-];
+export const ZONES: Zone[] = [ZONE01, ZONE02];
