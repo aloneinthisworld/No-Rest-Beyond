@@ -8,6 +8,7 @@ import { BIG_BOXES, SETTINGS_BOX, TEST_ROOM_BOX } from '../ui/buttons';
 import { openCodeBox } from '../ui/code-box';
 import { isInside } from '../ui/screen';
 import { drawTitle } from '../ui/title';
+import { enterZone } from './loading';
 import { createMessage } from './message';
 import type { Panel } from './panel';
 import { createSettings } from './settings';
@@ -21,12 +22,13 @@ export function createTitleScene(app: App): Scene {
   let panel: Panel | null = null;
   let time = 0;
   const close = () => (panel = null);
+  app.sound.music('music_title_01');
 
   function play({ game, older }: Saved): void {
     const start = () => {
       app.game = game;
       app.save();
-      app.go(createWorldScene(app, game));
+      enterZone(app, game.place.zone, () => createWorldScene(app, game));
     };
     if (older) panel = createMessage(SAVE_TEXTS.older, SAVE_TEXTS.olderLines, [{ label: TITLE_TEXTS.goOn, act: start }]);
     else start();
@@ -34,8 +36,8 @@ export function createTitleScene(app: App): Scene {
 
   function startNew(): void {
     const start = () => {
-      app.game = newGame(ZONES, Date.now() % 1e9);
-      app.go(createWorldScene(app, app.game));
+      const game = (app.game = newGame(ZONES, Date.now() % 1e9));
+      enterZone(app, game.place.zone, () => createWorldScene(app, game));
       app.save();
     };
     if (!saved) return start();

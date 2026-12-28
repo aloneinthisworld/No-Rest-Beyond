@@ -23,6 +23,7 @@ import { button, panel } from '../ui/kit';
 import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
 import type { Box } from '../ui/screen';
 import { createFightScene } from './fight';
+import { enterZone } from './loading';
 import type { Panel } from './panel';
 import { isEnter, numberOf } from './scene';
 import type { App, Scene } from './scene';
@@ -113,8 +114,8 @@ export function createTestRoom(app: App, title: () => Scene, close: () => void):
   const fight = (): Scene => createFightScene(app, { setup: setupNow(), again: fight, done: title });
   /** This journey replaces the automatic save only when the player walks away from it and it saves itself. */
   const walk = () => {
-    app.game = gameNow();
-    app.go(createWorldScene(app, app.game));
+    const game = (app.game = gameNow());
+    enterZone(app, game.place.zone, () => createWorldScene(app, game));
   };
   const answers = [
     { label: TEST_TEXTS.fight, act: () => app.go(fight()) },

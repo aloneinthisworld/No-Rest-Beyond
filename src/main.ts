@@ -3,8 +3,10 @@ import { save } from './save/saves';
 import { loadSettings, saveSettings } from './save/settings';
 import { isEnter } from './scenes/scene';
 import type { App, Scene } from './scenes/scene';
+import { createLoadingScene } from './scenes/loading';
 import { createTitleScene } from './scenes/title';
-import { touch, useKit } from './ui/kit';
+import { createPlayer } from './sound/player';
+import { KIT_ART, touch, useKit } from './ui/kit';
 import { createPictures, loadPicture } from './ui/pictures';
 import { toGame } from './ui/screen';
 import type { Point } from './ui/screen';
@@ -30,9 +32,11 @@ let paused = false;
 const mistakes = checkZones(ZONES);
 for (const mistake of mistakes) console.error(mistake);
 
+const settings = loadSettings();
 const app: App = {
   pictures: createPictures(loadPicture, () => draw()),
-  settings: loadSettings(),
+  settings,
+  sound: createPlayer(settings),
   game: null,
   go(next) {
     touch(null);
@@ -49,6 +53,7 @@ const app: App = {
   set(setting, value) {
     app.settings[setting] = value;
     saveSettings(app.settings);
+    app.sound.setVolumes(app.settings);
   },
   press(point) {
     pressAt(point);
@@ -56,7 +61,7 @@ const app: App = {
   },
 };
 useKit(app.pictures);
-let scene: Scene = createTitleScene(app);
+let scene: Scene = createLoadingScene(app, [...KIT_ART, 'bg_title_a'], () => createTitleScene(app));
 
 function draw(): void {
   cancelAnimationFrame(nextFrame);
@@ -104,6 +109,8 @@ window.addEventListener('pointermove', (event) => scene.move?.(placeOf(event), h
 for (const end of ['pointerup', 'pointercancel'] as const) {
   window.addEventListener(end, (event) => {
     scene.up?.(handOf(event));
+    // On a phone, sound is allowed only when the finger is lifted.
+    if (!paused) app.sound.wake();
     letGo();
   });
 }
@@ -120,11 +127,14 @@ window.addEventListener('keyup', (event) => scene.keyUp?.(event.code));
 function pause(): void {
   scene.blur?.();
   paused = scene.pauses ?? false;
+  app.sound.pause(true);
   draw();
 }
 
 /** The first touch or key after a pause only brings the game back. */
 function goOn(): boolean {
+  app.sound.pause(false);
+  app.sound.wake();
   if (!paused) return false;
   paused = false;
   lastFrame = performance.now();

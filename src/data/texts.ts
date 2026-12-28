@@ -159,6 +159,7 @@ export const MAP_TEXTS = {
 };
 export const PARTY_TEXTS = { swap: 'Other pair', comes: (human: string, animal: string) => `${human} and ${animal}`, line: 'They go on from here.' };
 
+export const LOADING_TEXTS = { wait: 'The road is being swept.' };
 export const PAUSE_TEXTS = { title: 'The road waits.', goOn: 'Continue' };
 
 /** Only for testing. Take it out before release. */

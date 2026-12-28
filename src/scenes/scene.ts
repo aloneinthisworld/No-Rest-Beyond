@@ -1,6 +1,7 @@
 import type { Game } from '../game/game';
 import type { Settings } from '../save/settings';
-import type { Pictures } from '../ui/pictures';
+import type { Player } from '../sound/player';
+import type { PictureStore } from '../ui/pictures';
 import type { Point } from '../ui/screen';
 
 /** One thing the game shows: the title, the world or a fight. Only one is there at a time. */
@@ -24,7 +25,8 @@ export interface Scene {
 
 /** What every scene can use. */
 export interface App {
-  pictures: Pictures;
+  pictures: PictureStore;
+  sound: Player;
   settings: Settings;
   /** The journey, or null before it begins. */
   game: Game | null;

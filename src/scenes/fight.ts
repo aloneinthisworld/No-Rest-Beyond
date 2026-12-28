@@ -46,6 +46,8 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
   /** The time left in which the name of a boss is shown. */
   let entrance = fight.enemy.boss ? ENTRANCE : 0;
 
+  app.sound.music(fight.enemy.boss ? 'music_boss_01' : 'music_fight_01');
+
   const goOn = () => app.go(done(fight));
   const after = again
     ? [

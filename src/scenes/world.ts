@@ -46,6 +46,7 @@ import { exitTaken, screenAt } from '../world/zones';
 import { createBag } from './bag';
 import { createFightScene } from './fight';
 import { createLevelUp } from './level-up';
+import { enterZone } from './loading';
 import { createMap } from './map';
 import { createMenu } from './menu';
 import { createMessage } from './message';
@@ -70,13 +71,17 @@ interface Arrival {
   wakes?: boolean;
   /** The talk after a won fight. */
   says?: string;
+  /** The other pair walks here. */
+  changed?: boolean;
 }
 
 /** Walking through the world. The game says where the pair is and who is left. */
-export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes, says }: Arrival = {}): Scene {
+export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes, says, changed }: Arrival = {}): Scene {
   /** Where only one pair walks, it is that pair. */
   const settle = (next: Game) => (app.game = game = inParty(next, partyAt(ZONES, next)));
   settle(game);
+  const playMusic = () => app.sound.music(screenAt(ZONES, game.place).music);
+  playMusic();
   const widthOf = () => screenAt(ZONES, game.place).width;
   let world = game.x === 0 ? createWorld(widthOf()) : createWorldAt(widthOf(), game.x, facing);
   /** The fingers and keys that walk. */
@@ -110,7 +115,8 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
 
   else {
     const celebrate = () => (before && levelOf(game.xp) > levelOf(before.xp) ? open(levelUp(before)) : close());
-    if (says) say(says, celebrate);
+    if (changed) welcome();
+    else if (says) say(says, celebrate);
     else celebrate();
   }
 
@@ -175,8 +181,9 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
 
   function travel(lamp: Lamp): void {
     change({ ...game, x: world.human.x });
-    app.go(createWorldScene(app, travelTo(game, lamp)));
+    const there = (app.game = travelTo(game, lamp));
     app.save();
+    enterZone(app, lamp.place.zone, () => createWorldScene(app, there));
   }
 
   function swap(): void {
@@ -318,11 +325,16 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     if (next) {
       const { width } = screenAt(ZONES, next.place);
       world = createWorld(width, next.from);
-      const { pair } = game;
+      const { pair, place } = game;
       settle(goTo(game, next.place, world.human.x));
       app.save();
       arrived = 0;
-      if (game.pair !== pair) welcome();
+      if (game.place.zone !== place.zone) {
+        const arrival = { facing: world.human.facing, changed: game.pair !== pair };
+        enterZone(app, game.place.zone, () => createWorldScene(app, game, arrival));
+        return;
+      }
+      playMusic();
       fledFrom = null;
     }
     if (fledFrom && isCalm(enemies(), world.human.x, fledFrom)) fledFrom = null;

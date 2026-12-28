@@ -15,6 +15,7 @@ import type { Size } from '../data/sizes';
 import { MENU_PANEL_TEXTS } from '../data/texts';
 import { WALK } from '../data/walk';
 import type { Placed, Screen } from '../data/zones';
+import { enemyArt, objectArt, personArt } from '../world/files';
 import type { Standing } from '../world/meet';
 import type { Walker, World } from '../world/walk';
 import { breathAt } from './breath';
@@ -62,18 +63,17 @@ export function drawWorld(
   drawBackground(ctx, world, screen.background, pictures);
   for (const object of screen.objects) {
     if (object.id === 'lamp') drawGlow(ctx, object.x - camera, GROUND - 130, 130, 0.8 + 0.2 * Math.sin(time / 500));
-    drawPlaced(ctx, object, `object_${object.id}_idle`, OBJECT_BODY, OBJECT_PICTURE_HEIGHT, COLORS.edge, camera, pictures);
+    drawPlaced(ctx, object, objectArt(object.id), OBJECT_BODY, OBJECT_PICTURE_HEIGHT, COLORS.edge, camera, pictures);
   }
   for (const person of screen.people) {
-    drawPlaced(ctx, person, `person_${person.id}_idle`, PERSON_BODY, PERSON_PICTURE_HEIGHT, COLORS.dim, camera, pictures);
+    drawPlaced(ctx, person, personArt(person.id), PERSON_BODY, PERSON_PICTURE_HEIGHT, COLORS.dim, camera, pictures);
     const sign = signs[person.id];
     if (sign) text(ctx, sign, person.x - camera, GROUND - PERSON_PICTURE_HEIGHT - 32 + 5 * Math.sin(time / 350), 56, COLORS.open);
   }
   for (const enemy of enemies) {
-    const name = `enemy_${enemy.id.toLowerCase()}_idle`;
     const x = enemy.x - camera;
     if (enemy.golden) drawGoldLight(ctx, x, GROUND, ENEMY_PICTURE_HEIGHT, time);
-    drawPlaced(ctx, enemy, name, ENEMY_BODY, ENEMY_PICTURE_HEIGHT, enemy.golden ? COLORS.golden : COLORS.enemy, camera, pictures, enemy.facing);
+    drawPlaced(ctx, enemy, enemyArt(enemy.id), ENEMY_BODY, ENEMY_PICTURE_HEIGHT, enemy.golden ? COLORS.golden : COLORS.enemy, camera, pictures, enemy.facing);
     if (enemy.golden) drawSparks(ctx, x, GROUND, ENEMY_BODY.width, ENEMY_PICTURE_HEIGHT, time);
   }
   drawWalker(ctx, PAIRS[pair].animal, animal, camera, pictures, time);

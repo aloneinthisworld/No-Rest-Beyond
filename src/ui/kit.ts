@@ -12,6 +12,7 @@ let touched: Point | null = null;
 const ready = new Map<string, HTMLCanvasElement>();
 const SHARP = 2.5;
 const STONE_PARTS = ['corner', 'edge', 'ornament', 'fill'];
+export const KIT_ART = [...['normal', 'pressed', 'disabled'].map((state) => `ui_button_${state}`), ...STONE_PARTS.map((part) => `ui_${part}_stone`)];
 /** Room around a drawing for the ornaments, in game pixels. */
 const ROOM = 8;
 const DISABLED_ALPHA = 0.5;
@@ -19,8 +20,7 @@ const DISABLED_ALPHA = 0.5;
 export function useKit(painted: Pictures): void {
   pictures = painted;
   // Asked for now, so that the first tap already finds the pressed button.
-  for (const state of ['normal', 'pressed', 'disabled']) pictures(`ui_button_${state}`);
-  for (const part of STONE_PARTS) pictures(`ui_${part}_stone`);
+  KIT_ART.forEach(pictures);
 }
 
 export function touch(point: Point | null): void {
