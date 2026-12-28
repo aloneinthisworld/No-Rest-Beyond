@@ -82,3 +82,21 @@ describe('every old save still loads', () => {
     expect(loaded.heroes.viktor.health).toBe(40);
   });
 });
+
+it('a save with things and quests that no longer exist still opens, without them', () => {
+  const game = newGame(ZONES);
+  const old = {
+    ...game,
+    copper: 55,
+    bag: { ...game.bag, moonCake: 2 },
+    gear: { oldHat: 1, ropeCollar: 1 },
+    worn: { rose: { collar: 'ropeCollar', charm: 'oldStone' } },
+    finds: { dragonTooth: 1 },
+    story: ['oldLetter'],
+    quests: { oldQuest: { step: 1, count: 0, done: false }, testBoars: { step: 9, count: 0, done: false } },
+  } as unknown as typeof game;
+  const now = decode(encode(old, 1), ZONES)!.game;
+  expect(now).toMatchObject({ copper: 55, bag: game.bag, gear: { ropeCollar: 1 }, worn: { rose: { collar: 'ropeCollar' } }, finds: {}, story: [] });
+  expect(now.worn.rose).toEqual({ collar: 'ropeCollar' });
+  expect(now.quests).toEqual({ testBoars: { step: 3, count: 0, done: false } });
+});

@@ -1,3 +1,9 @@
+import { FINDS } from '../data/collections';
+import { GEAR } from '../data/gear';
+import { ITEMS } from '../data/items';
+import { QUESTS } from '../data/quests';
+import { SKILLS } from '../data/skills';
+import { STORY_ITEMS } from '../data/story-items';
 import type { Zone } from '../data/zones';
 import { newGame } from '../game/game';
 import type { Game } from '../game/game';
@@ -43,10 +49,30 @@ export function decode(words: string | null, zones: Zone[], upgrades = UPGRADES,
     if (version > newest) return null;
     let now = game;
     for (let v = version; v < newest; v++) now = upgrades[v](now);
-    return { game: fit({ ...newGame(zones), ...now }, zones), at };
+    return { game: fit(onlyKnown({ ...newGame(zones), ...now }), zones), at };
   } catch {
     return null;
   }
+}
+
+/** The game changes while people play it. A thing or a quest that no longer exists would break it later, so it is left out here. */
+function onlyKnown(game: Game): Game {
+  const keep = <T extends object>(things: T, known: object): T => Object.fromEntries(Object.entries(things).filter(([id]) => id in known)) as T;
+  const worn = Object.fromEntries(
+    Object.entries(game.worn).map(([hero, pieces]) => [hero, Object.fromEntries(Object.entries(pieces).filter(([, id]) => id in GEAR))]),
+  );
+  // A quest that became shorter goes on at its new end.
+  const quests = Object.entries(keep(game.quests, QUESTS)).map(([id, quest]) => [id, { ...quest, step: Math.min(quest.step, QUESTS[id].steps.length) }]);
+  return {
+    ...game,
+    worn,
+    quests: Object.fromEntries(quests),
+    bag: keep(game.bag, ITEMS),
+    gear: keep(game.gear, GEAR),
+    finds: keep(game.finds, FINDS),
+    skills: keep(game.skills, SKILLS),
+    story: game.story.filter((id) => id in STORY_ITEMS),
+  };
 }
 
 /** A place that is no longer in the zones would break the game, so the pair then stands at the beginning. */
