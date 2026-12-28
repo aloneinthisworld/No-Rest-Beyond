@@ -1,8 +1,8 @@
 import { FEEL } from '../data/feel';
-import { COLORS } from './draw';
+import { COLORS, FONT } from './draw';
 import type { Point } from './screen';
 
-export type NumberKind = 'normal' | 'critical' | 'break' | 'heal';
+export type NumberKind = 'normal' | 'critical' | 'break' | 'heal' | 'bleed' | 'poison';
 
 /** One number that hops above a fighter. Times are in milliseconds. */
 export interface FlyingNumber {
@@ -18,6 +18,8 @@ export const LOOKS: Record<NumberKind, { color: string; size: number }> = {
   critical: { color: '#ffee55', size: 48 },
   break: { color: '#f0a020', size: 76 },
   heal: { color: '#7fd069', size: 36 },
+  bleed: { color: '#e0503c', size: 30 },
+  poison: { color: '#a878d0', size: 30 },
 };
 
 const HOP = 70;
@@ -43,7 +45,7 @@ export function drawNumber(ctx: CanvasRenderingContext2D, number: FlyingNumber, 
   const { color, size } = LOOKS[number.kind];
   ctx.save();
   ctx.globalAlpha = place.alpha;
-  ctx.font = `bold ${size}px Georgia, serif`;
+  ctx.font = `bold ${size}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';

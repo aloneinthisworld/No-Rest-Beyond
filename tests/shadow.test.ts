@@ -1,3 +1,4 @@
+import { START } from '../src/save/settings';
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { MOVES } from '../src/data/moves';
@@ -37,7 +38,7 @@ it('everyone in the fight has a shadow on the ground, with a painting or without
     set: () => true,
   });
   const fight = createFight({ human: 'viktor', animal: 'rose', level: 1, enemy: 'thornBoar' });
-  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), { shake: true, fast: false });
+  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), START);
   expect(new Set(ovals.map(([x]) => x))).toEqual(new Set([130, 330, 770]));
   expect(new Set(ovals.map(([, y]) => y))).toEqual(new Set([384]));
 });

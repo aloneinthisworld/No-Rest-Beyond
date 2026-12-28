@@ -1,3 +1,4 @@
+import { START } from '../src/save/settings';
 import { expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import type { EnemyChoice } from '../src/combat/fight';
@@ -14,7 +15,7 @@ function drawn(plan: Plan, enemy: EnemyChoice = { enemyLevel: 1, boss: true }): 
     get: (_, name) => (...values: unknown[]) => log.push([name, ...values]),
     set: (_, name, value) => log.push([name, value]) > 0,
   });
-  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), { shake: true, fast: false });
+  drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), START);
   return JSON.stringify(log);
 }
 

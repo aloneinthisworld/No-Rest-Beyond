@@ -4,6 +4,9 @@ import { seededRandom } from '../src/combat/random';
 import { step } from '../src/combat/step';
 import type { Choice, FightState } from '../src/combat/types';
 import { describeLoss } from '../src/ui/describe';
+import { drawFight } from '../src/ui/fight';
+import { newShow } from '../src/ui/show';
+import { START } from '../src/save/settings';
 
 const ATTACK: Choice = { type: 'attack' };
 const middle = () => 0.5;
@@ -63,6 +66,23 @@ it('no hit ever misses, neither of a hero nor of the enemy', () => {
       expect(heroHits).toHaveLength(1);
       for (const event of events) if (event.type === 'damage') expect(event.amount).toBeGreaterThan(0);
       state = next;
+    }
+  }
+});
+
+it('two critical hits fit on the screen, below the bars and away from the big words', () => {
+  for (const boss of [false, true]) {
+    let state = createFight({ human: 'viktor', animal: 'rose', level: 1, enemyLevel: 4, boss });
+    const fall = { round: 12, amount: 50, big: true, critical: true };
+    state = { ...state, result: 'lost', falls: [{ who: 'human', ...fall }, { who: 'animal', ...fall }] };
+    const words: [string, number][] = [];
+    const get = (_: object, name: string) => (name === 'fillText' ? (said: string, _x: number, y: number) => words.push([said, y]) : () => 0);
+    drawFight(new Proxy({}, { get, set: () => true }) as unknown as CanvasRenderingContext2D, state, [], null, newShow(), START);
+    const lines = words.filter(([said]) => /^Round|^Critical/.test(said)).map(([, y]) => y);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const y of lines) {
+      expect(y).toBeGreaterThan(445);
+      expect(y).toBeLessThan(540);
     }
   }
 });

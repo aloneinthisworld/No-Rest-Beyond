@@ -1,212 +1,180 @@
-import { createFight } from './combat/fight';
-import { seededRandom } from './combat/random';
-import { step, whyNot } from './combat/step';
-import type { Choice, FightState, Random } from './combat/types';
-import { BOSS_TEST } from './data/balance';
-import { FEEL } from './data/feel';
-import { PAIRS } from './data/pairs';
-import type { PairId } from './data/pairs';
-import { HERO_NAMES, REFUSALS } from './data/texts';
+import { CONTENT } from './data/content';
+import { ZONES } from './data/zones';
+import { save } from './save/saves';
 import { loadSettings, saveSettings } from './save/settings';
-import { AGAIN_BOX, BACK_BOX, BUTTONS, PAIR_BOX, SHAKE_BOX, SPEED_BOX, START_BOSS_BOX, START_BOX, buttonAt, choiceFor } from './ui/buttons';
-import type { ButtonId } from './ui/buttons';
-import { describe } from './ui/describe';
-import { drawFight } from './ui/fight';
-import { isMenu, menuEntries, rowAt } from './ui/menu';
-import type { MenuId } from './ui/menu';
-import { USUAL, nextMood } from './ui/mood';
+import { isEnter } from './scenes/scene';
+import type { App, Scene } from './scenes/scene';
+import { createLoadingScene } from './scenes/loading';
+import { createTitleScene } from './scenes/title';
+import { createTrippedScene } from './scenes/tripped';
+import { createPlayer } from './sound/player';
+import { KIT_ART, touch, useKit } from './ui/kit';
 import { createPictures, loadPicture } from './ui/pictures';
-import { isInside, toGame } from './ui/screen';
-import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from './ui/show';
+import { toGame } from './ui/screen';
+import type { Point } from './ui/screen';
 import { openStage } from './ui/stage';
-import { drawTitle } from './ui/title';
+import { drawPause } from './ui/pause';
+import { drawMistakes } from './ui/title';
+import { checkContent } from './world/content';
+import { checkZones } from './world/zones';
 
-const { canvas, ctx, start } = openStage(draw);
+const { canvas, ctx, start, resize } = openStage(draw);
 
-const TEST_BOSS_LEVEL = 4;
-
-/** Null while the title is shown. */
-let fight: FightState | null = null;
-let pair: PairId = 'first';
-let random: Random;
-let lines: string[] = [];
-/** The open list, or null. */
-let menu: MenuId | null = null;
-/** Hits and numbers that are being played. The fight itself never waits for them. */
-let show = newShow();
+/** A quick tap is seen for at least this long, in milliseconds. */
+const PRESS_TIME = 140;
+/** At most this long passes between two drawings, so that nobody jumps when the player comes back. */
+const LONGEST = 100;
+let pressedAt = 0;
+let letGoLater = 0;
 let nextFrame = 0;
 let lastFrame = 0;
-/** The heroes breathe with this. It stands still while a hit freezes the picture. */
-let breathing = 0;
-/** Whether the animal looks usual or wounded. */
-let animalMood = USUAL;
-const settings = loadSettings();
-const pictures = createPictures(loadPicture, () => draw());
+/** The player looked at something else, and has not come back with a touch or a key yet. */
+let paused = false;
+/** The kind words are being drawn right now. */
+let tripped = false;
 
-/** Draws once. In a fight it keeps drawing, because the heroes breathe. */
+/** What is wrong with the content. Then the game does not start and says so. */
+const mistakes = [...checkZones(ZONES), ...checkContent(CONTENT)];
+for (const mistake of mistakes) console.error(mistake);
+
+const settings = loadSettings();
+const app: App = {
+  pictures: createPictures(loadPicture, () => draw()),
+  settings,
+  sound: createPlayer(settings),
+  game: null,
+  testing: false,
+  go(next) {
+    touch(null);
+    scene = next;
+    lastFrame = performance.now();
+  },
+  redraw: () => draw(),
+  save() {
+    if (app.game && !app.testing) save('auto', app.game, Date.now());
+  },
+  toggle(setting) {
+    app.set(setting, !app.settings[setting]);
+  },
+  set(setting, value) {
+    app.settings[setting] = value;
+    saveSettings(app.settings);
+    app.sound.setVolumes(app.settings);
+  },
+  press(point) {
+    pressAt(point);
+    letGo();
+  },
+};
+useKit(app.pictures);
+let scene: Scene = createLoadingScene(app, [...KIT_ART, 'bg_title_a'], () => createTitleScene(app));
+
+/** When something breaks, the player sees kind words instead of a frozen picture. */
+function trip(error: unknown): void {
+  console.error(error);
+  paused = false;
+  // If even the kind words break, they are not tried again and again.
+  if (tripped) return;
+  tripped = true;
+  app.go(createTrippedScene(app, error));
+  // A new size also forgets the settings of a drawing that broke in the middle.
+  resize();
+  tripped = false;
+}
+
 function draw(): void {
   cancelAnimationFrame(nextFrame);
-  if (!fight) {
-    drawTitle(ctx, pair, settings.shake);
+  if (mistakes.length > 0) {
+    drawMistakes(ctx, mistakes);
     return;
   }
   const now = performance.now();
-  const speed = settings.fast ? FEEL.fastTimes : 1;
-  show = isPlaying(show) ? tick(show, (now - lastFrame) * speed) : show;
-  // At most a tenth of a second, so that nobody jumps when the player comes back to the game.
-  if (show.frozen === 0) breathing += Math.min(now - lastFrame, 100);
-  animalMood = nextMood(animalMood, shownState(show, fight).animal, now - lastFrame);
+  const time = Math.min(now - lastFrame, LONGEST);
   lastFrame = now;
-  drawFight(ctx, fight, lines, menu && menuEntries(fight, menu), show, settings, pictures, breathing, animalMood);
-  nextFrame = requestAnimationFrame(draw);
+  try {
+    scene.draw(ctx, paused ? 0 : time);
+  } catch (error) {
+    trip(error);
+    return;
+  }
+  if (paused) drawPause(ctx);
+  else if (scene.moving) nextFrame = requestAnimationFrame(draw);
 }
 
-function startFight(boss: boolean): void {
-  random = seededRandom(Date.now());
-  // Test fights until the world has places to meet enemies.
-  fight = createFight(
-    boss
-      ? {
-          ...PAIRS[pair],
-          level: TEST_BOSS_LEVEL - BOSS_TEST.levelsBelow,
-          enemyLevel: TEST_BOSS_LEVEL,
-          boss,
-          bag: BOSS_TEST.bag,
-        }
-      : { ...PAIRS[pair], level: 1, enemy: 'thornBoar', bag: { honeyBread: 2, mintTea: 0 } },
-  );
-  lines = [];
-  menu = null;
-  show = newShow(fight.merged ? FEEL.mergeWait + FEEL.mergeTime : 0);
-  animalMood = USUAL;
+/** Shows the button under this place as pressed, before anything else happens. */
+function pressAt(point: Point): void {
+  clearTimeout(letGoLater);
+  pressedAt = performance.now();
+  touch(point);
+}
+
+function letGo(): void {
+  clearTimeout(letGoLater);
+  letGoLater = window.setTimeout(() => {
+    touch(null);
+    draw();
+  }, Math.max(0, PRESS_TIME - (performance.now() - pressedAt)));
+}
+
+/** Where a finger or the mouse is in the game. It may be beside the game too. */
+const placeOf = (event: PointerEvent) => toGame({ x: event.clientX, y: event.clientY }, canvas.getBoundingClientRect());
+const handOf = (event: PointerEvent) => `pointer ${event.pointerId}`;
+
+// The whole window counts, because thumbs often rest beside the game.
+window.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || mistakes.length > 0) return;
+  draw(); // Brings the picture up to now, before something changes.
+  pressAt(placeOf(event));
+  if (goOn()) return;
+  scene.down(placeOf(event), handOf(event));
+  draw();
+});
+window.addEventListener('pointermove', (event) => scene.move?.(placeOf(event), handOf(event)));
+for (const end of ['pointerup', 'pointercancel'] as const) {
+  window.addEventListener(end, (event) => {
+    scene.up?.(handOf(event));
+    // On a phone, sound is allowed only when the finger is lifted.
+    if (!paused) app.sound.wake();
+    letGo();
+  });
+}
+window.addEventListener('keydown', (event) => {
+  if (event.repeat || mistakes.length > 0) return;
+  if (isEnter(event.code)) event.preventDefault();
+  draw();
+  if (goOn()) return;
+  scene.key(event.code);
+  draw();
+});
+window.addEventListener('keyup', (event) => scene.keyUp?.(event.code));
+/** A phone call must not cost anybody a fight. */
+function pause(): void {
+  scene.blur?.();
+  paused = scene.pauses ?? false;
+  app.sound.pause(true);
+  draw();
+}
+
+/** The first touch or key after a pause only brings the game back. */
+function goOn(): boolean {
+  app.sound.pause(false);
+  app.sound.wake();
+  if (!paused) return false;
+  paused = false;
   lastFrame = performance.now();
   draw();
+  return true;
 }
 
-function press(button: ButtonId): void {
-  if (!fight) return;
-  if (!isMenu(button)) {
-    choose(choiceFor(button));
-  } else if (menuEntries(fight, button).length > 0) {
-    menu = button;
-    draw();
-  } else {
-    const label = BUTTONS.find(({ id }) => id === button)!.label;
-    lines = [
-      button === 'item'
-        ? REFUSALS.noneLeft
-        : REFUSALS.nothingThere(HERO_NAMES[fight[fight.turn].id], label),
-    ];
-    draw();
-  }
-}
-
-/** An entry that cannot be used does nothing, and the list stays open. */
-function pressRow(row: number): void {
-  if (!fight || !menu) return;
-  const entry = menuEntries(fight, menu)[row];
-  if (entry?.refusal === null) choose(entry.choice);
-}
-
-function toggle(setting: 'shake' | 'fast'): void {
-  settings[setting] = !settings[setting];
-  saveSettings(settings);
-  draw();
-}
-
-function changePair(): void {
-  pair = pair === 'first' ? 'second' : 'first';
-  draw();
-}
-
-function backToTitle(): void {
-  fight = null;
-  draw();
-}
-
-function finishAnimation(): void {
-  show = skip(show);
-  draw();
-}
-
-function closeMenu(): void {
-  menu = null;
-  draw();
-}
-
-function choose(choice: Choice): void {
-  if (!fight) return;
-  const refusal = whyNot(fight, choice);
-  if (refusal) {
-    lines = [refusal];
-  } else {
-    const result = step(fight, choice, random);
-    draw(); // Brings the show up to now, before something is added to it.
-    show = addEvents(show, result.events, fight);
-    fight = result.state;
-    lines = describe(result.events, fight);
-  }
-  closeMenu();
-}
-
-const isFighting = () => fight?.result === 'fighting';
-/** Again is possible only when the player has seen how the fight ended. */
-const isOver = () => fight !== null && !isFighting() && !isWaiting(show);
-
-canvas.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
-  const point = toGame({ x: event.clientX, y: event.clientY }, canvas.getBoundingClientRect());
-  if (fight && menu) {
-    const row = rowAt(point, menuEntries(fight, menu).length);
-    if (row === null) closeMenu();
-    else pressRow(row);
-  } else if (fight && isInside(point, SPEED_BOX)) {
-    toggle('fast');
-  } else if (isFighting() && buttonAt(point)) {
-    press(buttonAt(point)!);
-  } else if (fight) {
-    if (isOver() && isInside(point, AGAIN_BOX)) startFight(fight.enemy.boss);
-    else if (isOver() && isInside(point, BACK_BOX)) backToTitle();
-    else finishAnimation();
-  } else if (isInside(point, START_BOX)) {
-    startFight(false);
-  } else if (isInside(point, START_BOSS_BOX)) {
-    startFight(true);
-  } else if (isInside(point, PAIR_BOX)) {
-    changePair();
-  } else if (isInside(point, SHAKE_BOX)) {
-    toggle('shake');
-  }
+// Errors after a touch or a key end up here. Errors without an error object come from the browser or an extension.
+window.addEventListener('error', ({ error }) => error && trip(error));
+window.addEventListener('blur', pause);
+// Phones often close a page without a word. Hidden is the last moment that is certain.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') pause();
 });
-
-window.addEventListener('keydown', (event) => {
-  if (event.repeat) return;
-  // The place of the key, not its letter, so that every keyboard language works.
-  const number = Number(/^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1] ?? 0);
-  const enter = event.code === 'Enter' || event.code === 'Space';
-  if (enter) event.preventDefault();
-
-  if (menu) {
-    if (event.code === 'Escape') closeMenu();
-    else if (number > 0) pressRow(number - 1);
-  } else if (fight && number === 6) {
-    toggle('fast');
-  } else if (isFighting() && number > 0) {
-    press(BUTTONS[number - 1].id);
-  } else if (fight && enter) {
-    if (isOver()) startFight(fight.enemy.boss);
-    else finishAnimation();
-  } else if (fight) {
-    if (isOver() && event.code === 'Escape') backToTitle();
-  } else if (enter || number === 1) {
-    startFight(false);
-  } else if (number === 2) {
-    startFight(true);
-  } else if (number === 3) {
-    changePair();
-  } else if (number === 4) {
-    toggle('shake');
-  }
-});
+window.addEventListener('pagehide', () => scene.blur?.());
+// A long press must not open the menu of the browser while somebody walks.
+window.addEventListener('contextmenu', (event) => event.preventDefault());
 
 start();

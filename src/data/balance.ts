@@ -30,7 +30,7 @@ export const MAX_LEVEL = 20;
 
 /** Each hero has their own bar: Attack fills the bar of the hero who attacks, and a round fills both.
  *  Against a boss the two bars are added together: one bar of 200, with the gains of both. */
-export const ENERGY = { max: 100, attack: 15, round: 10 };
+export const ENERGY = { max: 100, attack: 15, round: 10, /** Outside fights, in one second. */ outside: 20 };
 
 export const HEALTH = { base: 45, perStamina: 4, perLevel: 6 };
 /** A fallen hero has this much health after a won fight or an escape. */
@@ -39,6 +39,9 @@ export const ATTACK = { base: 4, perStat: 0.6 };
 export const SKILL = { base: 6, perStat: 1 };
 /** Healing for both heroes of a pair. */
 export const HEAL = { base: 12, perLevel: 2, perStat: 1 };
+/** Healing for both heroes at the end of each round, for some rounds. */
+export const BREEZE = { base: 5, perLevel: 1, perStat: 1 / 3, rounds: 3 };
+export const SHIELD = { base: 15, perLevel: 3 };
 export const BREAK = { base: 8, perStat: 1.5, openTimes: 2 };
 
 /** Damage goes up or down by at most this share. */
@@ -69,13 +72,18 @@ export const BOSS = { healthTimes: 3, damageTimes: 2.15, bigAttackEvery: 3, bigA
  */
 export const BOSS_TEST = { levelsBelow: 2, bag: { honeyBread: 4, mintTea: 3 } };
 
+/** One in twelve ordinary enemies is golden. */
+export const GOLDEN = { chance: 1 / 12, healthTimes: 2, damageTimes: 1.2, rewardTimes: 3 };
+
 /** First guesses, tested in step 303. */
 export const BOSS_FOR_FOUR = { bossHealthTimes: 2, actionsPerRound: 2 };
 export const GROUP_MEMBER = { healthTimes: 0.6, damageTimes: 0.6 };
 
 /** XP to the next level is perLevel x L x (levelPlus + L). */
 export const XP = { perEnemyLevel: 100, perLevel: 100, levelPlus: 8 };
-export const COPPER = { base: 5, perEnemyLevel: 3 };
+export const COPPER = { base: 5, perEnemyLevel: 3, variation: 0.2, bossTimes: 10 };
+/** The chance that an ordinary enemy leaves its bone or fish. */
+export const DROP_CHANCE = 0.5;
 
 export function statsAtLevel(hero: HeroId, level: number): Stats {
   const base = HERO_STATS[hero];

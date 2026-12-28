@@ -1,3 +1,4 @@
+import { START } from '../src/save/settings';
 import { expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import type { HeroId } from '../src/data/balance';
@@ -16,7 +17,7 @@ function drawn(pictures?: Pictures): [string, ...unknown[]][] {
     set: (_, name, value) => log.push([String(name), value]) > 0,
   });
   const ctx = pen as unknown as CanvasRenderingContext2D;
-  drawFight(ctx, fight, [], null, newShow(), { shake: true, fast: false }, pictures);
+  drawFight(ctx, fight, [], null, newShow(), START, pictures);
   return log;
 }
 

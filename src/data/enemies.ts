@@ -1,5 +1,7 @@
+import type { FindId } from './collections';
 import { BOSS, enemyDamage, enemyHealth } from './balance';
 import { FIGHT_TEXTS } from './texts';
+import type { Trick } from './tricks';
 
 export type EnemyId = 'thornBoar';
 
@@ -21,6 +23,10 @@ export interface EnemyData {
   /** What the pair gets for winning. */
   xp: number;
   copper: number;
+  tricks?: Trick[];
+  boss?: boolean;
+  /** What it leaves behind, for the collection. */
+  drop?: FindId;
 }
 
 /** Change a number here and the enemy changes in the fight, on the screen and in the simulator. */
@@ -35,11 +41,14 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     snorts: true,
     xp: 100,
     copper: 8,
+    drop: 'boarRib',
   },
 };
 
+export type PlainEnemy = Omit<EnemyData, 'xp' | 'copper'> & { xp?: undefined; copper?: undefined };
+
 /** An enemy without a name, made from the formulas. For tests and for the simulator. */
-export function plainEnemy(level: number, boss: boolean): Omit<EnemyData, 'xp' | 'copper'> {
+export function plainEnemy(level: number, boss: boolean): PlainEnemy {
   return {
     name: boss ? FIGHT_TEXTS.boss : FIGHT_TEXTS.enemy,
     level,

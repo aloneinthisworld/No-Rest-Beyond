@@ -7,7 +7,8 @@ import { heroSize } from './data/sizes';
 import { DEPTH_PAGE_TEXTS } from './data/texts';
 import { breathAt } from './ui/breath';
 import { dustAt, frameRate, shiftOf } from './ui/depth';
-import { COLORS, button, fillBox, text } from './ui/draw';
+import { COLORS, fillBox, text } from './ui/draw';
+import { button, useKit } from './ui/kit';
 import { createPictures, loadPicture } from './ui/pictures';
 import { GAME_HEIGHT, GAME_WIDTH, isInside, toGame } from './ui/screen';
 import type { Box } from './ui/screen';
@@ -26,6 +27,7 @@ const SHARP = 2;
 const boxOf = (index: number): Box => ({ x: 20 + index * 236, y: 16, width: 220, height: 60 });
 
 const pictures = createPictures(loadPicture, () => {});
+useKit(pictures);
 const { canvas, ctx, start } = openStage(draw);
 const layers = {
   far: paint(paintFar),

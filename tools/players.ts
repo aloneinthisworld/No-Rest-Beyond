@@ -1,11 +1,11 @@
+import { costOf } from '../src/combat/power';
 import { canChoose } from '../src/combat/step';
 import type { Choice, FightState, Random } from '../src/combat/types';
 import { BOSS, ENERGY } from '../src/data/balance';
-import { ITEMS } from '../src/data/items';
-import type { ItemId } from '../src/data/items';
-import { SKILLS } from '../src/data/skills';
-import type { Skill, SkillId } from '../src/data/skills';
-import { whoNeedsEnergy, whoNeedsFood } from '../src/ui/buttons';
+import { ITEM_IDS } from '../src/data/items';
+import { SKILLS, SKILL_IDS as IDS, needsTarget } from '../src/data/skills';
+import type { Skill } from '../src/data/skills';
+import { whoNeeds, whoNeedsEnergy, whoNeedsFood } from '../src/ui/buttons';
 
 /** Chooses for the hero whose turn it is. */
 export type Player = (state: FightState, random: Random) => Choice;
@@ -17,18 +17,20 @@ const DANCE_BELOW = 0.6;
 /** How a player meets an enemy for the first time: eats late, and often just attacks. */
 const FIRST_TRY = { eatsBelow: 0.35, usesSkill: 0.7, choosesStop: 0.35 };
 const ATTACK: Choice = { type: 'attack' };
-const IDS = Object.keys(SKILLS) as SkillId[];
 
 /** Presses any button it can pay for. */
 export const careless: Player = (state, random) => {
-  const items = Object.keys(ITEMS) as ItemId[];
   const all: Choice[] = [
     ATTACK,
-    ...IDS.map((skill): Choice => ({ type: 'skill', skill })),
-    ...items.map((item): Choice => ({
+    ...IDS.flatMap((skill): Choice[] =>
+      needsTarget(skill)
+        ? [{ type: 'skill', skill, target: 'human' }, { type: 'skill', skill, target: 'animal' }]
+        : [{ type: 'skill', skill }],
+    ),
+    ...ITEM_IDS.map((item): Choice => ({
       type: 'item',
       item,
-      target: ITEMS[item].kind === 'drink' ? whoNeedsEnergy(state) : whoNeedsFood(state),
+      target: whoNeeds(state, item),
     })),
   ];
   const possible = all.filter((choice) => canChoose(state, choice));
@@ -72,18 +74,19 @@ function lowestShare({ human, animal }: FightState): number {
 }
 
 function think(state: FightState, knowsAnswer: boolean): Choice {
-  const pair = [state.human.id, state.animal.id];
-  const idOf = (kind: Skill['kind']) =>
-    IDS.find((skill) => SKILLS[skill].kind === kind && pair.includes(SKILLS[skill].hero));
+  const learned = { ...state.human.skills, ...state.animal.skills };
+  const idOf = (kind: Skill['kind']) => IDS.find((id) => learned[id] && SKILLS[id].kind === kind);
   const find = (kind: Skill['kind']) => {
-    const id = idOf(kind)!;
-    return { choice: { type: 'skill', skill: id } as Choice, energy: SKILLS[id].energy };
+    const id = idOf(kind);
+    // Never enough for a skill that nobody has learned.
+    const energy = id ? costOf(id, learned[id]!) : Infinity;
+    return { choice: { type: 'skill', skill: id ?? 'stop' } as Choice, energy };
   };
   const opener = find('open');
   const stop = find('stop');
   const breaker = find('break');
   const { human, animal, enemy, round } = state;
-  const savesEnergy = enemy.boss && knowsAnswer;
+  const savesEnergy = enemy.boss && knowsAnswer && stop.energy < Infinity;
   // A boss has a rhythm that a player can learn. Others snort, and a player can see that.
   const seesSnort = knowsAnswer && enemy.snorts && enemy.plan.type === 'bigAttack';
   const bigRound = seesSnort || (savesEnergy && round % BOSS.bigAttackEvery === 0);
@@ -119,7 +122,7 @@ function think(state: FightState, knowsAnswer: boolean): Choice {
   // Alone, the animal cannot wait for an opener.
   const breaks = (enemy.open || alone) && canSpend(breaker.energy);
   const danceId = idOf('heal'); // Not every pair can heal yet.
-  if (danceId && !breaks && canSpend(SKILLS[danceId].energy)) {
+  if (danceId && !breaks && canSpend(find('heal').energy)) {
     const dance: Choice = { type: 'skill', skill: danceId };
     if (lowestShare(state) <= DANCE_BELOW && canChoose(state, dance)) return dance;
   }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { SKILLS } from '../src/data/skills';
-import { MENU_SIZE, isButtonUsable, menuEntries, rowAt, rowBox } from '../src/ui/menu';
+import type { SkillId } from '../src/data/skills';
+import { MENU_SIZE, iconName, isButtonUsable, menuEntries, rowAt, rowBox } from '../src/ui/menu';
 import { BUTTONS, buttonBox } from '../src/ui/buttons';
 import { GAME_HEIGHT, fitScreen } from '../src/ui/screen';
 import { withEnergy } from './energy';
@@ -24,6 +25,17 @@ describe('the skill menu', () => {
     expect(missing(60)).toEqual([null, null]);
     expect(missing(45)).toEqual([null, 'Needs 15 more']);
     expect(missing(10)).toEqual(['Needs 20 more', 'Needs 50 more']);
+  });
+
+  it('shows each skill with its own icon, and items without one', () => {
+    expect(menuEntries(rosesTurn(), 'skill')[0].icon).toBe('icon_bonebreaker_rose');
+    expect(menuEntries(viktorsTurn(), 'spell').map((e) => e.icon)).toEqual(['icon_slow_viktor', 'icon_stop_viktor']);
+    expect(menuEntries(viktorsTurn(), 'item').every((e) => e.icon === null)).toBe(true);
+  });
+
+  it('has a painted icon for every skill', () => {
+    const painted = Object.keys(import.meta.glob('../public/art/icon_*.png')).map((path) => path.split('/').pop());
+    for (const id of Object.keys(SKILLS) as SkillId[]) expect(painted).toContain(`${iconName(id)}.png`);
   });
 
   it('never needs more than five rows, and every skill has one short sentence', () => {

@@ -1,4 +1,6 @@
-import type { Actor, FightEvent, FightState } from '../combat/types';
+import type { Actor, Choice, FightEvent, FightState, Side } from '../combat/types';
+import { EFFECTS } from '../data/effects';
+import type { SkillId } from '../data/skills';
 import { FEEL } from '../data/feel';
 import type { FlyingNumber } from './numbers';
 import type { Point } from './screen';
@@ -14,6 +16,14 @@ export interface Landing extends FlyingNumber {
   landed: boolean;
 }
 
+export interface Act {
+  skill: SkillId;
+  by: Side;
+  /** For whom the skill is, when the player chose somebody. */
+  target: Side;
+  start: number;
+}
+
 /** What the screen is playing. The fight itself is already further and never waits for it. */
 export interface Show {
   /** Milliseconds. It stands still during a freeze. */
@@ -22,48 +32,70 @@ export interface Show {
   /** Time left until the two energy bars are one. */
   merging: number;
   landings: Landing[];
+  /** The skill that is moving on the screen now. */
+  act: Act | null;
 }
 
 export function newShow(merging = 0): Show {
-  return { clock: 0, frozen: 0, merging, landings: [] };
+  return { clock: 0, frozen: 0, merging, landings: [], act: null };
 }
 
 /** Adds the events of one choice. Before is the fight before that choice.
- *  Everything that was still waiting lands at once, so a fast player never waits. */
-export function addEvents(show: Show, events: FightEvent[], before: FightState): Show {
+ *  Everything that was still waiting lands at once, so a fast player never waits.
+ *  A skill with a movement hits when the movement arrives, and the enemy answers after it. */
+export function addEvents(show: Show, events: FightEvent[], before: FightState, choice?: Choice): Show {
   const landings = landNow(show);
   const health = {
     human: before.human.health,
     animal: before.animal.health,
     enemy: before.enemy.health,
   };
-  let start = show.clock;
+  const skill = choice?.type === 'skill' ? choice.skill : null;
+  const effect = skill && EFFECTS[skill];
+  const act = skill && effect ? { skill, by: before.turn, target: (choice as { target?: Side }).target ?? before.turn, start: show.clock } : null;
+  /** When our own next hit or healing lands, and when somebody else's may. */
+  let ours = show.clock + (effect?.wait ?? 0);
+  let start = show.clock + (effect?.time ?? 0);
   let broken = false;
   let big = false;
 
   for (const event of events) {
     if (event.type === 'broken') broken = true;
     if (event.type === 'bigAttack') big = true;
-    if (event.type !== 'damage' && event.type !== 'heal') continue;
+    if (event.type === 'dodged') big = false;
+    if (event.type !== 'damage' && event.type !== 'heal' && !isWound(event)) continue;
 
-    const isHit = event.type === 'damage';
-    const critical = isHit && event.critical;
+    const isHit = event.type !== 'heal';
+    const critical = event.type === 'damage' && event.critical;
+    const on = isWound(event) ? event.on : event.to;
+    const isOurs = effect && (event.type === 'damage' ? event.from !== 'enemy' : event.type === 'heal' && on !== 'enemy');
     landings.push({
-      on: event.to,
+      on,
       words: isHit ? `${event.amount}${critical ? '!' : ''}` : `+${event.amount}`,
-      kind: !isHit ? 'heal' : broken ? 'break' : critical ? 'critical' : 'normal',
-      start,
+      kind: !isHit ? 'heal' : isWound(event) ? event.type : broken ? 'break' : critical ? 'critical' : 'normal',
+      start: isOurs ? ours : start,
       side: landings.at(-1)?.side === 1 ? -1 : 1,
       isHit,
       heavy: broken || big,
-      healthBefore: health[event.to],
+      healthBefore: health[on],
       landed: false,
     });
-    health[event.to] = Math.max(0, health[event.to] + (isHit ? -event.amount : event.amount));
+    health[on] = Math.max(0, health[on] + (isHit ? -event.amount : event.amount));
     broken = big = false;
-    start += FEEL.gap;
+    if (isOurs) {
+      ours += effect.quick;
+      start = Math.max(start, ours + FEEL.gap);
+    } else {
+      start += FEEL.gap;
+    }
   }
-  return tick({ ...show, landings }, 0);
+  return tick({ ...show, landings, act }, 0);
+}
+
+type WoundEvent = Extract<FightEvent, { type: 'bleed' | 'poison' }>;
+
+function isWound(event: FightEvent): event is WoundEvent {
+  return event.type === 'bleed' || event.type === 'poison';
 }
 
 function landNow(show: Show): Landing[] {
@@ -73,12 +105,12 @@ function landNow(show: Show): Landing[] {
 /** A tap during the animation. What is still waiting lands at once, so that the player always sees
  *  the enemy's answer. When nothing waits, the animation is over. */
 export function skip(show: Show): Show {
-  return isWaiting(show) ? tick({ ...show, landings: landNow(show) }, 0) : newShow();
+  return isWaiting(show) ? tick({ ...show, act: null, landings: landNow(show) }, 0) : newShow();
 }
 
 /** Moves the show forward. Each hit that lands first holds the clock still. */
 export function tick(show: Show, time: number): Show {
-  let { clock, frozen } = show;
+  let { clock, frozen, act } = show;
   const merging = Math.max(0, show.merging - time);
   let landings = show.landings;
   for (;;) {
@@ -95,16 +127,23 @@ export function tick(show: Show, time: number): Show {
     else clock += part;
     time -= part;
   }
-  return { clock, frozen, merging, landings: landings.filter((l) => clock < l.start + FEEL.numberLife) };
+  if (act && clock >= act.start + EFFECTS[act.skill]!.time) act = null;
+  return { clock, frozen, merging, act, landings: landings.filter((l) => clock < l.start + FEEL.numberLife) };
 }
 
 export function isPlaying(show: Show): boolean {
-  return show.landings.length > 0 || show.merging > 0;
+  return show.landings.length > 0 || show.merging > 0 || show.act !== null;
 }
 
 /** True while the enemy's answer has not landed yet. */
 export function isWaiting(show: Show): boolean {
   return show.landings.some((l) => !l.landed);
+}
+
+/** True while the movement of a skill has not arrived yet. The words must not say what will happen. */
+export function isComing({ act, clock, landings }: Show): boolean {
+  const first = act && act.start + EFFECTS[act.skill]!.wait;
+  return first !== null && clock < first && landings.some((l) => !l.landed && l.start === first);
 }
 
 /** How far the two energy bars have become one, from 0 to 1. */
@@ -120,7 +159,7 @@ export function shownState(show: Show, state: FightState): FightState {
     show.landings.find((l) => !l.landed && l.on === who)?.healthBefore ?? state[who].health;
   return {
     ...state,
-    result: state.result === 'lost' ? 'fighting' : state.result,
+    result: state.result === 'lost' || state.result === 'won' ? 'fighting' : state.result,
     human: { ...state.human, health: health('human') },
     animal: { ...state.animal, health: health('animal') },
     enemy: { ...state.enemy, health: health('enemy') },
