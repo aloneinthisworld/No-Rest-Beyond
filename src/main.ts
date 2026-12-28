@@ -1,3 +1,4 @@
+import { CONTENT } from './data/content';
 import { ZONES } from './data/zones';
 import { save } from './save/saves';
 import { loadSettings, saveSettings } from './save/settings';
@@ -14,6 +15,7 @@ import type { Point } from './ui/screen';
 import { openStage } from './ui/stage';
 import { drawPause } from './ui/pause';
 import { drawMistakes } from './ui/title';
+import { checkContent } from './world/content';
 import { checkZones } from './world/zones';
 
 const { canvas, ctx, start, resize } = openStage(draw);
@@ -31,8 +33,8 @@ let paused = false;
 /** The kind words are being drawn right now. */
 let tripped = false;
 
-/** What is wrong with the zones. Then the game does not start and says so. */
-const mistakes = checkZones(ZONES);
+/** What is wrong with the content. Then the game does not start and says so. */
+const mistakes = [...checkZones(ZONES), ...checkContent(CONTENT)];
 for (const mistake of mistakes) console.error(mistake);
 
 const settings = loadSettings();
