@@ -34,6 +34,8 @@ export interface App {
   set<K extends keyof Settings>(setting: K, value: Settings[K]): void;
   /** Draws once more, after something that was not a touch or a key. */
   redraw(): void;
+  /** A journey from the test room. It must not take the place of a real one. */
+  testing: boolean;
   /** Keeps the journey in the automatic place. */
   save(): void;
   /** Turns a setting on or off and remembers it. */

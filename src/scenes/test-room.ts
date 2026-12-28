@@ -112,8 +112,9 @@ const side = (n: number, right: boolean): Box => ({ ...cell(n), x: cell(n).x + (
 /** Everything that a test needs: a pair, a level, gear, an enemy, and any screen of the world. */
 export function createTestRoom(app: App, title: () => Scene, close: () => void): Panel {
   const fight = (): Scene => createFightScene(app, { setup: setupNow(), again: fight, done: title });
-  /** This journey replaces the automatic save only when the player walks away from it and it saves itself. */
+  /** This journey is never saved by itself, so the real one stays where it is. */
   const walk = () => {
+    app.testing = true;
     const game = (app.game = gameNow());
     enterZone(app, game.place.zone, () => createWorldScene(app, game));
   };

@@ -69,14 +69,12 @@ interface Arrival {
   before?: Game;
   /** They lost, and wake at the lamp. */
   wakes?: boolean;
-  /** The talk after a won fight. */
-  says?: string;
   /** The other pair walks here. */
   changed?: boolean;
 }
 
 /** Walking through the world. The game says where the pair is and who is left. */
-export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes, says, changed }: Arrival = {}): Scene {
+export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes, changed }: Arrival = {}): Scene {
   /** Where only one pair walks, it is that pair. */
   const settle = (next: Game) => (app.game = game = inParty(next, partyAt(ZONES, next)));
   settle(game);
@@ -116,12 +114,14 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   else {
     const celebrate = () => (before && levelOf(game.xp) > levelOf(before.xp) ? open(levelUp(before)) : close());
     if (changed) welcome();
-    else if (says) say(says, celebrate);
+    else if (game.says) say(game.says, celebrate);
     else celebrate();
   }
 
   const enemies = () => standingEnemies(game.place, screenAt(ZONES, game.place), game, clock);
   const change = (next: Game) => (app.game = game = next);
+  // Whoever stands too close already, like after loading a save, waits until the pair has gone away once.
+  fledFrom ??= touched(enemies(), world.human.x, null)?.key ?? null;
 
   /** Some enemies have something to say first. */
   function meetEnemy(enemy: Standing): void {
@@ -129,9 +129,12 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     if (before && !game.flags.includes(before)) {
       met = null;
       closing = 0;
-      say(before, () => startFight(enemy));
-      // Said once. After a lost fight nobody wants to hear it again.
-      change({ ...game, flags: [...game.flags, before] });
+      say(before, () => {
+        // Said once. After a lost fight nobody wants to hear it again.
+        change({ ...game, flags: [...game.flags, before] });
+        app.save();
+        startFight(enemy);
+      });
     } else {
       startFight(enemy);
     }
@@ -148,10 +151,11 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         setup: fightWith(game, id, golden),
         done: (fight) => {
           const before = game;
-          change(afterFight(game, key, fight));
+          const won = fight.result === 'won';
+          change({ ...afterFight(game, key, fight), says: (won && after) || null });
           app.save();
           if (fight.result === 'lost') return createWorldScene(app, game, { wakes: true });
-          return createWorldScene(app, game, { facing: looks, fledFrom: fight.result === 'won' ? null : key, before, says: fight.result === 'won' ? after : undefined });
+          return createWorldScene(app, game, { facing: looks, fledFrom: won ? null : key, before });
         },
       }),
     );
@@ -257,7 +261,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
 
   function say(talk: string, after: () => void): void {
     const done = (flags: Flag[]) => {
-      change({ ...game, flags: [...new Set([...game.flags, ...flags])] });
+      change({ ...game, says: null, flags: [...new Set([...game.flags, ...flags])] });
       app.save();
       after();
     };
@@ -266,19 +270,25 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
 
   function talkTo(person: string): void {
     const wish = wishOf(game, person);
-    change(happened(game, { type: 'talk', person }));
-    if (wish.type === 'talk') return say(wish.talk, close);
+    /** A talk counts for a quest only when it was heard to its end. */
+    const hear = (talk: string, after: () => void) =>
+      say(talk, () => {
+        change(happened(game, { type: 'talk', person }));
+        app.save();
+        after();
+      });
+    if (wish.type === 'talk') return hear(wish.talk, close);
     const { quest } = wish;
     const { talks, title, steps } = QUESTS[quest];
-    if (wish.type === 'going') return say(talks.going, close);
-    if (wish.type === 'end') return say(talks.end, () => thank(quest));
+    if (wish.type === 'going') return hear(talks.going, close);
+    if (wish.type === 'end') return hear(talks.end, () => thank(quest));
     const accept = () => {
       change(startQuest(game, quest));
       app.save();
       close();
     };
     const answers = [{ label: QUEST_TEXTS.yes, act: accept }, { label: QUEST_TEXTS.later, act: close }];
-    say(talks.start, () => open(createMessage(title, [steps[0].says, QUEST_TEXTS.fresh], answers)));
+    hear(talks.start, () => open(createMessage(title, [steps[0].says, QUEST_TEXTS.fresh], answers)));
   }
 
   /** The reward, and then perhaps a new level. */
@@ -392,6 +402,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     keyUp: (code) => hands.release(code),
     blur() {
       hands.releaseAll();
+      panel?.up?.();
       keep();
     },
   };

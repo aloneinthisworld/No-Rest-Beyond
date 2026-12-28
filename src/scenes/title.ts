@@ -26,6 +26,7 @@ export function createTitleScene(app: App): Scene {
 
   function play({ game, older }: Saved): void {
     const start = () => {
+      app.testing = false;
       app.game = game;
       app.save();
       enterZone(app, game.place.zone, () => createWorldScene(app, game));
@@ -36,6 +37,7 @@ export function createTitleScene(app: App): Scene {
 
   function startNew(): void {
     const start = () => {
+      app.testing = false;
       const game = (app.game = newGame(ZONES, Date.now() % 1e9));
       enterZone(app, game.place.zone, () => createWorldScene(app, game));
       app.save();

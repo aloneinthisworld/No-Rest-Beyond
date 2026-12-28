@@ -36,6 +36,7 @@ export function createTrippedScene(app: App, error: unknown): Scene {
   const goOn = () => {
     const game = backAtLamp();
     if (!game) return app.go(createTitleScene(app));
+    app.testing = false;
     app.game = game;
     enterZone(app, game.place.zone, () => createWorldScene(app, game));
   };

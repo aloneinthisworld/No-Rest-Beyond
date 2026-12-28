@@ -4,6 +4,7 @@ import { ITEMS } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { SKILLS } from '../data/skills';
 import { STORY_ITEMS } from '../data/story-items';
+import { TALKS } from '../data/talks';
 import type { Zone } from '../data/zones';
 import { newGame } from '../game/game';
 import type { Game } from '../game/game';
@@ -72,6 +73,7 @@ function onlyKnown(game: Game): Game {
     finds: keep(game.finds, FINDS),
     skills: keep(game.skills, SKILLS),
     story: game.story.filter((id) => id in STORY_ITEMS),
+    says: game.says !== null && game.says in TALKS ? game.says : null,
   };
 }
 

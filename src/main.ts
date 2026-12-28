@@ -43,6 +43,7 @@ const app: App = {
   settings,
   sound: createPlayer(settings),
   game: null,
+  testing: false,
   go(next) {
     touch(null);
     scene = next;
@@ -50,7 +51,7 @@ const app: App = {
   },
   redraw: () => draw(),
   save() {
-    if (app.game) save('auto', app.game, Date.now());
+    if (app.game && !app.testing) save('auto', app.game, Date.now());
   },
   toggle(setting) {
     app.set(setting, !app.settings[setting]);
@@ -71,13 +72,12 @@ let scene: Scene = createLoadingScene(app, [...KIT_ART, 'bg_title_a'], () => cre
 /** When something breaks, the player sees kind words instead of a frozen picture. */
 function trip(error: unknown): void {
   console.error(error);
-  // An error in the middle of a drawing leaves its settings behind.
-  ctx.reset();
   paused = false;
   // If even the kind words break, they are not tried again and again.
   if (tripped) return;
   tripped = true;
   app.go(createTrippedScene(app, error));
+  // A new size also forgets the settings of a drawing that broke in the middle.
   resize();
   tripped = false;
 }

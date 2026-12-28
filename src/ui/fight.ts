@@ -61,6 +61,9 @@ const PUFFS: Box[] = [
   { x: 612, y: GROUND - 60, width: 16, height: 10 },
 ];
 
+/** Where the words after a fight begin: below the energy bars. */
+const AFTER_LINES = 456;
+
 /** The menu is the open list, or null. The enemy's plan is a surprise, so it is never drawn.
  *  Only an enemy that snorts gives a small hint, without words. */
 export function drawFight(
@@ -103,7 +106,10 @@ export function drawFight(
   const lower = boss ? BOSS_WORDS_LOWER : 0;
   if (boss) drawBossBar(ctx, state);
   const visible = isComing(show) ? [] : isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : [...lines, ...foundLine(state)];
-  visible.flatMap((line) => split(line)).forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + lower + index * 28, 21));
+  // After the fight the buttons are gone, so the lines stand there, away from the big words.
+  const isOver = state.result !== 'fighting' && !isWaiting(show);
+  const first = isOver ? AFTER_LINES : 60 + lower;
+  visible.flatMap((line) => split(line)).forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, first + index * 26, 21));
 
   if (state.result === 'fighting') {
     text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28 + lower, 24, COLORS.open);
@@ -217,7 +223,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
   const shines = enemy.golden && enemy.health > 0;
   if (shines) drawGoldLight(ctx, middleOf(body), GROUND, body.height, time);
   const color = enemy.golden ? COLORS.golden : COLORS.enemy;
-  if (show.act?.skill === 'slow' && enemy.health > 0) drawSlow(ctx, body, picture, show.clock - show.act.start);
+  if (show.act?.skill === 'slow' && enemy.health > 0) drawSlow(ctx, body, picture, color, show.clock - show.act.start);
   else drawBody(ctx, body, picture, enemy.health, color, flash);
   if (shines) drawSparks(ctx, middleOf(body), GROUND, body.width, body.height, time);
   if (enemy.open && enemy.health > 0) {
@@ -277,7 +283,7 @@ function placesOf({ human, animal, enemy }: FightState, pictures: Pictures): Rec
 }
 
 /** Blue-grey, and every movement leaves pale copies behind. */
-function drawSlow(ctx: CanvasRenderingContext2D, body: Box, picture: Picture | null, time: number): void {
+function drawSlow(ctx: CanvasRenderingContext2D, body: Box, picture: Picture | null, color: string, time: number): void {
   const share = wave(between(time, 0, EFFECTS.slow!.time));
   const swayAt = (at: number) => 46 * Math.sin(Math.max(0, at) / 170) * share;
   for (let copy = 4; copy > 0; copy--) {
@@ -287,7 +293,7 @@ function drawSlow(ctx: CanvasRenderingContext2D, body: Box, picture: Picture | n
     ctx.restore();
   }
   const now = pushed(body, swayAt(time));
-  drawBody(ctx, now, picture, 1, share > 0.15 ? COLORS.slowed : COLORS.enemy, false);
+  drawBody(ctx, now, picture, 1, share > 0.15 ? COLORS.slowed : color, false);
 }
 
 function outline(ctx: CanvasRenderingContext2D, body: Box): void {

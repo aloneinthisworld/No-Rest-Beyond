@@ -60,6 +60,8 @@ export interface Game {
   /** What was said and chosen in talks. */
   flags: Flag[];
   quests: Record<QuestId, QuestState>;
+  /** A talk that must still be heard to its end, after a won fight. It waits, even when the player leaves in the middle. */
+  says: string | null;
   heroes: Record<HeroId, Condition>;
   place: Place;
   /** Where the human stands on this screen. */
@@ -95,6 +97,7 @@ export function newGame(zones: Zone[], seed = 1): Game {
     story: [],
     flags: [],
     quests: {},
+    says: null,
     heroes: {} as Game['heroes'],
     place,
     x: 0,
