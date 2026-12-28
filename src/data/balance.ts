@@ -30,7 +30,7 @@ export const MAX_LEVEL = 20;
 
 /** Each hero has their own bar: Attack fills the bar of the hero who attacks, and a round fills both.
  *  Against a boss the two bars are added together: one bar of 200, with the gains of both. */
-export const ENERGY = { max: 100, attack: 15, round: 10 };
+export const ENERGY = { max: 100, attack: 15, round: 10, /** Outside fights, in one second. */ outside: 20 };
 
 export const HEALTH = { base: 45, perStamina: 4, perLevel: 6 };
 /** A fallen hero has this much health after a won fight or an escape. */

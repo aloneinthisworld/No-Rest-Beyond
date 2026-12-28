@@ -1,4 +1,4 @@
-import type { HeroId } from './balance';
+import type { HeroId, Stats } from './balance';
 
 export const HERO_NAMES: Record<HeroId, string> = {
   viktor: 'Viktor',
@@ -24,6 +24,24 @@ export const TITLE_TEXTS = {
   walk: 'Walk',
   pair: (human: string, animal: string) => `${human} and ${animal}`,
   shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
+};
+
+export const STAT_NAMES: Record<keyof Stats, string> = {
+  str: 'Strength',
+  stm: 'Stamina',
+  agi: 'Agility',
+  int: 'Magic',
+};
+
+export const WORLD_TEXTS = {
+  rest: 'Rest',
+  rested: 'You rest.',
+  restedLines: ['Everyone is well again.', 'If you lose a fight, you wake up here.'],
+  wakes: 'You wake up at the lamp.',
+  wakesLines: ['Everyone is well again.', 'Nothing is lost.'],
+  level: (level: number) => `Level ${level}`,
+  levelUp: 'A new level!',
+  xp: (xp: number, next: number) => `${xp} / ${next} XP`,
 };
 
 /** For us, while we build: src/data/zones.ts has a mistake. */

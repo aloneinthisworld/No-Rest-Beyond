@@ -22,6 +22,13 @@ const WIDTH = (GAME_WIDTH - GAP * (BUTTONS.length + 1)) / BUTTONS.length;
 /** On the title screen, and the way back from the world. */
 export const WALK_BOX: Box = { x: 190, y: 224, width: 580, height: HEIGHT };
 export const WORLD_BACK_BOX: Box = { x: 14, y: 14, width: 130, height: HEIGHT };
+/** In the world: what can be done here, like resting at a lamp. */
+export const ACTION_BOX: Box = { x: 380, y: 448, width: 200, height: HEIGHT };
+/** In the world, below a panel: one or two buttons. */
+export const PANEL_BOXES: Box[] = [
+  { x: 490, y: 436, width: 240, height: HEIGHT },
+  { x: 230, y: 436, width: 240, height: HEIGHT },
+];
 /** On the title screen. The boss fight is there only for testing. */
 export const START_BOX: Box = { x: 190, y: 330, width: 280, height: HEIGHT };
 export const START_BOSS_BOX: Box = { x: 490, y: 330, width: 280, height: HEIGHT };

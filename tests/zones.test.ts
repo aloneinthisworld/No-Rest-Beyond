@@ -111,7 +111,7 @@ describe('the drawing of a screen', () => {
     const pictures = (name: string) => (asked.push(name), name.startsWith('bg_') ? picture : null);
     const world = { ...createWorld(place.width), camera };
     const enemies = standingEnemies({ zone: 'test', screen: place.id }, place, [], 0);
-    drawWorld(pen as unknown as CanvasRenderingContext2D, world, { screen: place, enemies, dark: 0, closed: 0 }, 'first', pictures, 0);
+    drawWorld(pen as unknown as CanvasRenderingContext2D, world, { screen: place, enemies, dark: 0, closed: 0, action: null, busy: false }, 'first', pictures, 0);
     return { asked, log };
   }
 

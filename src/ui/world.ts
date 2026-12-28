@@ -18,7 +18,8 @@ import type { Placed, Screen } from '../data/zones';
 import type { Standing } from '../world/meet';
 import type { Walker, World } from '../world/walk';
 import { breathAt } from './breath';
-import { WORLD_BACK_BOX } from './buttons';
+import { drawGlow } from './lights';
+import { ACTION_BOX, WORLD_BACK_BOX } from './buttons';
 import { COLORS, fillBox } from './draw';
 import { button } from './kit';
 import { REST } from './moves';
@@ -40,12 +41,16 @@ export interface WorldView {
   dark: number;
   /** How far the picture has closed around the pair, from 0 to 1. */
   closed: number;
+  /** What can be done here, or null. */
+  action: string | null;
+  /** The game goes on behind a panel, but its buttons are gone. */
+  busy: boolean;
 }
 
 export function drawWorld(
   ctx: CanvasRenderingContext2D,
   world: World,
-  { screen, enemies, dark, closed }: WorldView,
+  { screen, enemies, dark, closed, action, busy }: WorldView,
   pair: PairId,
   pictures: Pictures,
   time: number,
@@ -54,6 +59,7 @@ export function drawWorld(
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   drawBackground(ctx, world, screen.background, pictures);
   for (const object of screen.objects) {
+    if (object.id === 'lamp') drawGlow(ctx, object.x - camera, GROUND - 130, 130, 0.8 + 0.2 * Math.sin(time / 500));
     drawPlaced(ctx, object, `object_${object.id}_idle`, OBJECT_BODY, OBJECT_PICTURE_HEIGHT, COLORS.edge, camera, pictures);
   }
   for (const person of screen.people) {
@@ -72,7 +78,9 @@ export function drawWorld(
     ctx.restore();
   }
   if (closed > 0) drawIris(ctx, human.x - camera, closed);
-  else button(ctx, WORLD_BACK_BOX, FIGHT_TEXTS.back, true);
+  if (closed > 0 || busy) return;
+  button(ctx, WORLD_BACK_BOX, FIGHT_TEXTS.back, true);
+  if (action) button(ctx, ACTION_BOX, action, true);
 }
 
 /** Everything is dark except a circle around the human, which gets smaller. */

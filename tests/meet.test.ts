@@ -3,7 +3,7 @@ import { createFight } from '../src/combat/fight';
 import type { FightState } from '../src/combat/types';
 import { MEET } from '../src/data/meet';
 import { ZONES } from '../src/data/zones';
-import { afterFight, fightWith, fullHealth, goTo, newGame } from '../src/game/game';
+import { afterFight, breathe, fightWith, fullHealth, goTo, newGame, restAt } from '../src/game/game';
 import { isCalm, standingEnemies, touched } from '../src/world/meet';
 import { createWorldAt } from '../src/world/walk';
 import { screenAt } from '../src/world/zones';
@@ -70,8 +70,36 @@ describe('world, fight and world again', () => {
     expect(afterFight(game, 'a', hurt('fled')).heroes.viktor.health).toBe(40);
   });
 
-  it('a lost fight takes nothing away', () => {
-    expect(afterFight(game, 'a', hurt('lost'))).toEqual(game);
+  it('a lost fight costs only the way back to the last lamp', () => {
+    const rich = { ...afterFight(game, 'a', hurt('won')), xp: 500, bag: { honeyBread: 7, mintTea: 1 } };
+    const slept = goTo(restAt(rich, 520), road, 300);
+    const after = afterFight(slept, 'b', hurt('lost'));
+    expect(after).toMatchObject({ xp: 500, bag: rich.bag, place: game.place, x: 520, beaten: [] });
+    expect(after.heroes.viktor.health).toBe(fullHealth(game, 'viktor'));
+  });
+
+  it('before the first lamp the pair wakes where the journey began', () => {
+    expect(afterFight(goTo(game, road, 300), 'b', hurt('lost'))).toMatchObject({ place: game.place, x: 0 });
+  });
+
+  it('resting makes everyone well, and brings the enemies back', () => {
+    const after = restAt(afterFight(game, 'a', hurt('won')), 520);
+    expect(after.heroes).toEqual(newGame(ZONES).heroes);
+    expect(after.beaten).toEqual([]);
+  });
+
+  it('energy comes back in five seconds, and health does not', () => {
+    let tired = afterFight(game, 'a', hurt('won'));
+    tired = { ...tired, heroes: { ...tired.heroes, rose: { health: 30, energy: 0 } } };
+    const run = (ms: number) => {
+      let now = tired;
+      for (let t = 0; t < ms; t += 20) now = breathe(now, 20);
+      return now.heroes.rose;
+    };
+    expect(run(4900).energy).toBeLessThan(100);
+    expect(run(5040)).toEqual({ health: 30, energy: 100 });
+    const rest = newGame(ZONES);
+    expect(breathe(rest, 20)).toBe(rest);
   });
 
   it('a merged bar is divided again', () => {
