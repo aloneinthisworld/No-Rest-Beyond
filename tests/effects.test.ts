@@ -9,7 +9,7 @@ import type { Learned, SkillId } from '../src/data/skills';
 import { START } from '../src/save/settings';
 import { actPose } from '../src/ui/acts';
 import { drawFight } from '../src/ui/fight';
-import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from '../src/ui/show';
+import { addEvents, isComing, isPlaying, isWaiting, newShow, shownState, skip, tick } from '../src/ui/show';
 
 const MOVING = Object.keys(EFFECTS) as SkillId[];
 const all = Object.fromEntries(SKILL_IDS.map((id) => [id, 1])) as Learned;
@@ -52,6 +52,14 @@ describe('the movement of a skill', () => {
       show = tick(show, 25);
     }
     expect(isPlaying(show)).toBe(false);
+  });
+
+  it('keeps the words back until the hit arrives', () => {
+    const { show } = use('bite');
+    expect(isComing(show)).toBe(true);
+    expect(isComing(tick(show, EFFECTS.bite!.wait))).toBe(false);
+    expect(isComing(skip(show))).toBe(false);
+    expect(isComing(use('slow').show)).toBe(false);
   });
 
   it('is skipped by a tap, and the hits still land', () => {

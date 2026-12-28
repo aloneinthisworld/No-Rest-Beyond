@@ -140,6 +140,12 @@ export function isWaiting(show: Show): boolean {
   return show.landings.some((l) => !l.landed);
 }
 
+/** True while the movement of a skill has not arrived yet. The words must not say what will happen. */
+export function isComing({ act, clock, landings }: Show): boolean {
+  const first = act && act.start + EFFECTS[act.skill]!.wait;
+  return first !== null && clock < first && landings.some((l) => !l.landed && l.start === first);
+}
+
 /** How far the two energy bars have become one, from 0 to 1. */
 export function mergedShare({ merging }: Show): number {
   const left = Math.min(1, merging / FEEL.mergeTime);

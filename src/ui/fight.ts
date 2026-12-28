@@ -32,7 +32,7 @@ import { drawNumber } from './numbers';
 import type { Picture, Pictures } from './pictures';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box, Point } from './screen';
-import { isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
+import { isComing, isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
 import type { Act, Show } from './show';
 import { drawFloor, drawShadow } from './shadow';
 import { drawSprite } from './sprite';
@@ -102,7 +102,7 @@ export function drawFight(
   const { boss } = state.enemy;
   const lower = boss ? BOSS_WORDS_LOWER : 0;
   if (boss) drawBossBar(ctx, state);
-  const visible = isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : [...lines, ...foundLine(state)];
+  const visible = isComing(show) ? [] : isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : [...lines, ...foundLine(state)];
   visible.flatMap((line) => split(line)).forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + lower + index * 28, 21));
 
   if (state.result === 'fighting') {
