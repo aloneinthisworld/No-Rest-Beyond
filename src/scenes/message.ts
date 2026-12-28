@@ -1,7 +1,7 @@
 import { PANEL_BOXES } from '../ui/buttons';
-import { COLORS, text } from '../ui/draw';
+import { COLORS, fillBox, text } from '../ui/draw';
 import { button, panel } from '../ui/kit';
-import { GAME_WIDTH, isInside } from '../ui/screen';
+import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
 import type { Answer, Panel } from './panel';
 import { isEnter } from './scene';
 
@@ -11,6 +11,10 @@ const BOX = { x: 210, y: 170, width: 540, height: 240 };
 export function createMessage(title: string, lines: string[], answers: Answer[]): Panel {
   return {
     draw(ctx) {
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+      ctx.restore();
       panel(ctx, BOX);
       text(ctx, title, GAME_WIDTH / 2, BOX.y + 62, 34, COLORS.open);
       lines.forEach((line, n) => text(ctx, line, GAME_WIDTH / 2, BOX.y + 126 + n * 38, 23));

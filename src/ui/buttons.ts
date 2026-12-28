@@ -19,8 +19,9 @@ const TOP = 444;
 const GAP = 14;
 const WIDTH = (GAME_WIDTH - GAP * (BUTTONS.length + 1)) / BUTTONS.length;
 
-/** On the title screen, and the way back from the world. */
-export const WALK_BOX: Box = { x: 190, y: 224, width: 580, height: HEIGHT };
+/** On the title screen: continue, a new game and the saves. */
+export const BIG_BOXES: Box[] = [0, 1, 2].map((n) => ({ x: 300, y: 150 + n * 96, width: 360, height: HEIGHT }));
+/** In the world: the way to the menu. */
 export const WORLD_BACK_BOX: Box = { x: 14, y: 14, width: 130, height: HEIGHT };
 /** In the world: what can be done here, like resting at a lamp. */
 export const ACTION_BOX: Box = { x: 380, y: 448, width: 200, height: HEIGHT };
@@ -29,13 +30,12 @@ export const PANEL_BOXES: Box[] = [
   { x: 490, y: 436, width: 240, height: HEIGHT },
   { x: 230, y: 436, width: 240, height: HEIGHT },
 ];
-/** On the title screen. The boss fight is there only for testing. */
-export const START_BOX: Box = { x: 190, y: 330, width: 280, height: HEIGHT };
-export const START_BOSS_BOX: Box = { x: 490, y: 330, width: 280, height: HEIGHT };
-/** Which pair fights. Only for the test fights, until the story brings both pairs. */
-export const PAIR_BOX: Box = { x: 190, y: 436, width: 280, height: HEIGHT };
-/** Until the settings page exists, the shake is turned on and off here. */
-export const SHAKE_BOX: Box = { x: 490, y: 436, width: 280, height: HEIGHT };
+/** On the title screen, at the bottom. These are only for testing, until the settings page exists. */
+const small = (n: number): Box => ({ x: GAP + n * 236, y: TOP, width: 224, height: HEIGHT });
+export const START_BOX = small(0);
+export const START_BOSS_BOX = small(1);
+export const PAIR_BOX = small(2);
+export const SHAKE_BOX = small(3);
 /** During a fight, in the top right corner. Only for testing: take it out before release. */
 export const SPEED_BOX: Box = { x: 816, y: 14, width: 130, height: HEIGHT };
 

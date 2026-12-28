@@ -19,7 +19,7 @@ export function firstPlace(zones: Zone[]): Place {
   return { zone: zones[0].id, screen: zones[0].screens[0].id };
 }
 
-function findScreen(zones: Zone[], { zone, screen }: Place): Screen | undefined {
+export function findScreen(zones: Zone[], { zone, screen }: Place): Screen | undefined {
   return zones.find(({ id }) => id === zone)?.screens.find(({ id }) => id === screen);
 }
 

@@ -1,10 +1,12 @@
 import { MEET } from '../data/meet';
-import { FIGHT_TEXTS, WORLD_TEXTS } from '../data/texts';
+import { FIGHT_TEXTS, MENU_PANEL_TEXTS, SAVE_TEXTS, WORLD_TEXTS } from '../data/texts';
 import { WALK } from '../data/walk';
 import { ZONES } from '../data/zones';
 import { afterFight, breathe, fightWith, goTo, restAt } from '../game/game';
 import type { Game } from '../game/game';
 import { levelOf } from '../game/levels';
+import { save } from '../save/saves';
+import type { Saved, Slot } from '../save/saves';
 import { ACTION_BOX, WORLD_BACK_BOX } from '../ui/buttons';
 import { drawCondition } from '../ui/condition';
 import { COLORS, fillBox } from '../ui/draw';
@@ -18,8 +20,10 @@ import { createWorld, createWorldAt, walk } from '../world/walk';
 import { exitTaken, screenAt } from '../world/zones';
 import { createFightScene } from './fight';
 import { createLevelUp } from './level-up';
+import { createMenu } from './menu';
 import { createMessage } from './message';
 import type { Panel } from './panel';
+import { OWN_SLOTS, createSaveList, describeSave } from './save-list';
 import { isEnter } from './scene';
 import type { App, Scene } from './scene';
 import { createTitleScene } from './title';
@@ -54,6 +58,15 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   let calm = 0;
 
   const close = () => (panel = null);
+  const open = (next: Panel) => {
+    hands.releaseAll();
+    panel = next;
+  };
+  /** Remembers where the pair stands, and saves by itself. */
+  const keep = () => {
+    change({ ...game, x: world.human.x });
+    app.save();
+  };
   const goOn = { label: FIGHT_TEXTS.goOn, act: close };
   if (wakes) panel = createMessage(WORLD_TEXTS.wakes, WORLD_TEXTS.wakesLines, [goOn]);
   else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = createLevelUp(before, game, [goOn]);
@@ -70,6 +83,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         done: (fight) => {
           const before = game;
           change(afterFight(game, key, fight));
+          app.save();
           if (fight.result === 'lost') return createWorldScene(app, game, { wakes: true });
           return createWorldScene(app, game, { facing: looks, fledFrom: fight.result === 'won' ? null : key, before });
         },
@@ -77,8 +91,39 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     );
   }
 
+  function openMenu(): void {
+    open(
+      createMenu([
+        { label: MENU_PANEL_TEXTS.save, act: openSaves },
+        { label: MENU_PANEL_TEXTS.title_screen, act: goBack },
+        { label: MENU_PANEL_TEXTS.close, act: close },
+      ]),
+    );
+  }
+
+  function openSaves(): void {
+    const write = (slot: Slot) => {
+      keep();
+      const done = save(slot, game, Date.now());
+      open(
+        done
+          ? createMessage(SAVE_TEXTS.saved, [SAVE_TEXTS.slot[slot], describeSave(game)], [goOn])
+          : createMessage(SAVE_TEXTS.notSaved, SAVE_TEXTS.notSavedLines, [goOn]),
+      );
+    };
+    const choose = (slot: Slot, saved: Saved | null) => {
+      if (!saved) return write(slot);
+      const answers = [
+        { label: SAVE_TEXTS.replaceYes, act: () => write(slot) },
+        { label: SAVE_TEXTS.replaceNo, act: openSaves },
+      ];
+      open(createMessage(SAVE_TEXTS.replace, [SAVE_TEXTS.slot[slot], describeSave(saved.game)], answers));
+    };
+    open(createSaveList(SAVE_TEXTS.title, OWN_SLOTS, choose, openMenu));
+  }
+
   function goBack(): void {
-    change({ ...game, x: world.human.x });
+    keep();
     app.go(createTitleScene(app, game.pair));
   }
 
@@ -101,6 +146,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
       resting += time;
       if (!wasDark && resting >= MEET.restTime) {
         change(restAt(game, world.human.x));
+        app.save();
         calm = 0;
         panel = createMessage(WORLD_TEXTS.rested, WORLD_TEXTS.restedLines, [goOn]);
       }
@@ -118,6 +164,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
       const { width } = screenAt(ZONES, next.place);
       world = createWorld(width, next.from);
       change(goTo(game, next.place, world.human.x));
+      app.save();
       arrived = 0;
       fledFrom = null;
     }
@@ -152,7 +199,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     down(point, by) {
       if (met || resting !== null) return;
       if (panel) panel.down(point);
-      else if (isInside(point, WORLD_BACK_BOX)) goBack();
+      else if (isInside(point, WORLD_BACK_BOX)) openMenu();
       else if (lamp() && isInside(point, ACTION_BOX)) rest();
       else hands.press(by, sideOf(point));
     },
@@ -165,10 +212,13 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
       else if (resting !== null || met) return;
       else if (code === 'ArrowLeft' || code === 'KeyA') hands.press(code, -1);
       else if (code === 'ArrowRight' || code === 'KeyD') hands.press(code, 1);
-      else if (code === 'Escape') goBack();
+      else if (code === 'Escape') openMenu();
       else if (isEnter(code) && lamp()) rest();
     },
     keyUp: (code) => hands.release(code),
-    blur: () => hands.releaseAll(),
+    blur() {
+      hands.releaseAll();
+      keep();
+    },
   };
 }

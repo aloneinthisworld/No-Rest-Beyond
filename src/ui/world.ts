@@ -12,7 +12,7 @@ import {
   keepShape,
 } from '../data/sizes';
 import type { Size } from '../data/sizes';
-import { FIGHT_TEXTS } from '../data/texts';
+import { MENU_PANEL_TEXTS } from '../data/texts';
 import { WALK } from '../data/walk';
 import type { Placed, Screen } from '../data/zones';
 import type { Standing } from '../world/meet';
@@ -79,7 +79,7 @@ export function drawWorld(
   }
   if (closed > 0) drawIris(ctx, human.x - camera, closed);
   if (closed > 0 || busy) return;
-  button(ctx, WORLD_BACK_BOX, FIGHT_TEXTS.back, true);
+  button(ctx, WORLD_BACK_BOX, MENU_PANEL_TEXTS.open, true);
   if (action) button(ctx, ACTION_BOX, action, true);
 }
 

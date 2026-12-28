@@ -21,7 +21,9 @@ export const REFUSALS = {
 };
 
 export const TITLE_TEXTS = {
-  walk: 'Walk',
+  newGame: 'New game',
+  goOn: 'Continue',
+  load: 'Your saves',
   pair: (human: string, animal: string) => `${human} and ${animal}`,
   shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
 };
@@ -42,6 +44,32 @@ export const WORLD_TEXTS = {
   level: (level: number) => `Level ${level}`,
   levelUp: 'A new level!',
   xp: (xp: number, next: number) => `${xp} / ${next} XP`,
+};
+
+export const MENU_PANEL_TEXTS = {
+  title: 'Rest a moment',
+  open: 'Menu',
+  save: 'Save',
+  title_screen: 'To the title',
+  close: 'Go on',
+};
+
+export const SAVE_TEXTS = {
+  title: 'Where do you want to save?',
+  loadTitle: 'Which journey?',
+  slot: { auto: 'Saved by itself', 1: 'Place 1', 2: 'Place 2', 3: 'Place 3' },
+  empty: 'Nothing here yet.',
+  saved: 'Saved.',
+  notSaved: 'This device does not want to save.',
+  notSavedLines: ['The game goes on, but it forgets', 'everything when you close it.'],
+  replace: 'Replace this save?',
+  replaceYes: 'Replace',
+  replaceNo: 'Keep it',
+  older: 'We found your save before the last one.',
+  olderLines: ['The newest save was damaged.', 'You only lose the last few minutes.'],
+  startNew: 'Start a new journey?',
+  startNewLines: ['The journey that saved itself is replaced.', 'Your three own places stay.'],
+  startNewYes: 'Start new',
 };
 
 /** For us, while we build: src/data/zones.ts has a mistake. */

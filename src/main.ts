@@ -1,4 +1,5 @@
 import { ZONES } from './data/zones';
+import { save } from './save/saves';
 import { loadSettings, saveSettings } from './save/settings';
 import { isEnter } from './scenes/scene';
 import type { App, Scene } from './scenes/scene';
@@ -34,6 +35,9 @@ const app: App = {
     touch(null);
     scene = next;
     lastFrame = performance.now();
+  },
+  save() {
+    if (app.game) save('auto', app.game, Date.now());
   },
   toggle(setting) {
     app.settings[setting] = !app.settings[setting];
@@ -103,6 +107,11 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener('keyup', (event) => scene.keyUp?.(event.code));
 window.addEventListener('blur', () => scene.blur?.());
+// Phones often close a page without a word. Hidden is the last moment that is certain.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') scene.blur?.();
+});
+window.addEventListener('pagehide', () => scene.blur?.());
 // A long press must not open the menu of the browser while somebody walks.
 window.addEventListener('contextmenu', (event) => event.preventDefault());
 

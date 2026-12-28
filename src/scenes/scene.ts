@@ -27,6 +27,8 @@ export interface App {
   /** The journey, or null before it begins. */
   game: Game | null;
   go(scene: Scene): void;
+  /** Keeps the journey in the automatic place. */
+  save(): void;
   /** Turns a setting on or off and remembers it. */
   toggle(setting: 'shake' | 'fast'): void;
   /** Shows a button as pressed that was chosen with a key. */
