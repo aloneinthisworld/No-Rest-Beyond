@@ -36,5 +36,6 @@ it('lists the pictures and sounds that do not exist yet', () => {
   const { art, sounds } = missingFiles(ZONES, new Set(['hero_rose_usual', 'music_zone01_01']));
   expect(art).toContain('bg_zone01_a');
   expect(art).not.toContain('hero_rose_usual');
-  expect(sounds).toEqual(['music_boss_01', 'music_fight_01', 'music_title_01', 'music_zone02_01']);
+  expect(sounds).toContain('fight_bite_01');
+  expect(sounds.filter((name) => name.startsWith('music'))).toEqual(['music_boss_01', 'music_fight_01', 'music_title_01', 'music_zone02_01']);
 });

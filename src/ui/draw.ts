@@ -22,6 +22,7 @@ export const COLORS = {
   enemy: '#6d4a45',
   golden: '#c9963a',
   breath: '#8f8a86',
+  slowed: '#5d6c80',
   flash: '#ffffff',
 };
 

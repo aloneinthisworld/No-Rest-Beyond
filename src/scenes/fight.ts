@@ -16,6 +16,7 @@ import { isMenu, menuEntries, pageOf, rowAt, targetEntries } from '../ui/menu';
 import type { MenuEntry, MenuId } from '../ui/menu';
 import { USUAL, nextMood } from '../ui/mood';
 import { isInside } from '../ui/screen';
+import { skillSound } from '../world/files';
 import { addEvents, isPlaying, isWaiting, newShow, shownState, skip, tick } from '../ui/show';
 import { isEnter, numberOf } from './scene';
 import type { App, Scene } from './scene';
@@ -95,7 +96,8 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
       lines = [refusal];
     } else {
       const result = step(fight, choice, random);
-      show = addEvents(show, result.events, fight);
+      show = addEvents(show, result.events, fight, choice);
+      if (choice.type === 'skill') app.sound.play(skillSound(choice.skill));
       fight = result.state;
       lines = describe(result.events, fight);
     }

@@ -3,10 +3,16 @@ import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
 import { FINDS } from '../data/collections';
 import { ENEMIES } from '../data/enemies';
+import { EFFECTS } from '../data/effects';
 import { FEEL } from '../data/feel';
 import { ENEMY_BODY, ENEMY_PICTURE_HEIGHT, heroSize, keepShape } from '../data/sizes';
 import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
+import { actPose, between, wave } from './acts';
+import { drawEffect } from './effects';
+import type { EffectView } from './effects';
+import { REST } from './moves';
+import type { Pose } from './moves';
 import { BOSS_WORDS_LOWER, drawBossBar } from './boss';
 import { STILL, breathAt } from './breath';
 import type { Breath } from './breath';
@@ -27,7 +33,7 @@ import type { Picture, Pictures } from './pictures';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
 import type { Box, Point } from './screen';
 import { isWaiting, looksOf, mergedShare, shakeAt, shownState } from './show';
-import type { Show } from './show';
+import type { Act, Show } from './show';
 import { drawFloor, drawShadow } from './shadow';
 import { drawSprite } from './sprite';
 
@@ -35,6 +41,8 @@ const GROUND = 384;
 const LYING_HEIGHT = 26;
 /** A fallen fighter with a picture fades. A rectangle lies down. */
 const FALLEN_ALPHA = 0.3;
+/** The second animal of a borrowed second stands this far beside the first one. */
+const GHOST = 46;
 
 /** The middle of everyone's place. Feet are on the ground line. */
 const MIDDLES: Record<Actor, number> = { human: 130, animal: 330, enemy: 770 };
@@ -78,9 +86,12 @@ export function drawFight(
   ctx.save();
   ctx.translate(shake.x, shake.y);
   drawFloor(ctx, -FEEL.shake, GROUND, GAME_WIDTH + 2 * FEEL.shake);
+  const act = actNow(show, state, pictures);
+  drawEnemy(ctx, state, show, pictures, time);
+  if (act) drawEffect(ctx, 'behind', act.skill, act);
   drawHero(ctx, state, 'human', show, pictures, time, null);
   drawHero(ctx, state, 'animal', show, pictures, time, animalMood);
-  drawEnemy(ctx, state, show, pictures, time);
+  if (act) drawEffect(ctx, 'front', act.skill, act);
   if (isSnorting(state) && !isWaiting(show)) PUFFS.forEach((puff) => fillBox(ctx, puff, COLORS.breath));
   ctx.restore();
 
@@ -181,8 +192,18 @@ function drawHero(
   const white = flash || (mood !== null && wounded !== null && isChanging(mood));
   const place = standing(side, heroSize(hero.id, picture));
   const body = pushed(place, push);
-  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], white, hero.health > 0 ? breathAt(hero.id, time) : STILL);
-  if (state.result === 'fighting' && state.turn === side) outline(ctx, body);
+  const { act, clock } = show;
+  const pose = act?.by === side ? actPose(act.skill, clock - act.start) : REST;
+  const breath = hero.health > 0 ? breathAt(hero.id, time) : STILL;
+  // A borrowed second: a pale second animal stands ready, until it has acted.
+  if (side === 'animal' && state.again && hero.health > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    drawBody(ctx, pushed(place, GHOST), picture, hero.health, COLORS[hero.id], false, breath);
+    ctx.restore();
+  }
+  drawBody(ctx, body, picture, hero.health, COLORS[hero.id], white, breath, pose);
+  if (state.result === 'fighting' && state.turn === side && pose === REST) outline(ctx, body);
   drawName(ctx, place, HERO_NAMES[hero.id], hero.health, hero.maxHealth);
   drawSigns(ctx, healthBox(place), signsOf(state, side));
 }
@@ -195,7 +216,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
   const body = pushed(place, push);
   const shines = enemy.golden && enemy.health > 0;
   if (shines) drawGoldLight(ctx, middleOf(body), GROUND, body.height, time);
-  drawBody(ctx, body, picture, enemy.health, enemy.golden ? COLORS.golden : COLORS.enemy, flash);
+  const color = enemy.golden ? COLORS.golden : COLORS.enemy;
+  if (show.act?.skill === 'slow' && enemy.health > 0) drawSlow(ctx, body, picture, show.clock - show.act.start);
+  else drawBody(ctx, body, picture, enemy.health, color, flash);
   if (shines) drawSparks(ctx, middleOf(body), GROUND, body.width, body.height, time);
   if (enemy.open && enemy.health > 0) {
     outline(ctx, body);
@@ -223,19 +246,48 @@ function drawBody(
   color: string,
   flash: boolean,
   breath: Breath = STILL,
+  pose: Pose = REST,
 ): void {
   const feet = { x: middleOf(body), y: GROUND };
   if (picture) {
     ctx.save();
     if (health === 0) ctx.globalAlpha = FALLEN_ALPHA;
-    drawShadow(ctx, feet, body.width);
-    drawSprite(ctx, flash ? picture.white : picture.image, feet, body, breath);
+    drawShadow(ctx, feet, body.width, pose);
+    drawSprite(ctx, flash ? picture.white : picture.image, feet, body, breath, pose);
     ctx.restore();
     return;
   }
-  drawShadow(ctx, feet, body.width);
-  const lying = { ...body, y: GROUND - LYING_HEIGHT, height: LYING_HEIGHT };
-  fillBox(ctx, health > 0 ? body : lying, flash ? COLORS.flash : color);
+  drawShadow(ctx, feet, body.width, pose);
+  const lying = { ...body, x: body.x + pose.x, y: GROUND - LYING_HEIGHT, height: LYING_HEIGHT };
+  fillBox(ctx, health > 0 ? { ...body, x: body.x + pose.x, y: body.y + Math.min(0, pose.y) } : lying, flash ? COLORS.flash : color);
+}
+
+/** The skill that is moving now, and everyone's place. */
+function actNow({ act, clock }: Show, state: FightState, pictures: Pictures): (EffectView & Pick<Act, 'skill'>) | null {
+  return act && { skill: act.skill, by: act.by, target: act.target, time: clock - act.start, places: placesOf(state, pictures) };
+}
+
+/** Everyone's place while nobody moves. */
+function placesOf({ human, animal, enemy }: FightState, pictures: Pictures): Record<Actor, Box> {
+  return {
+    human: standing('human', heroSize(human.id, pictures(`hero_${human.id}_usual`))),
+    animal: standing('animal', heroSize(animal.id, pictures(`hero_${animal.id}_usual`))),
+    enemy: enemyPlace(enemy.id && pictures(`enemy_${enemy.id.toLowerCase()}_idle`)),
+  };
+}
+
+/** Blue-grey, and every movement leaves pale copies behind. */
+function drawSlow(ctx: CanvasRenderingContext2D, body: Box, picture: Picture | null, time: number): void {
+  const share = wave(between(time, 0, EFFECTS.slow!.time));
+  const swayAt = (at: number) => 46 * Math.sin(Math.max(0, at) / 170) * share;
+  for (let copy = 4; copy > 0; copy--) {
+    ctx.save();
+    ctx.globalAlpha = 0.34 - copy * 0.06;
+    drawBody(ctx, pushed(body, swayAt(time - copy * 95)), picture, 1, COLORS.slowed, picture !== null);
+    ctx.restore();
+  }
+  const now = pushed(body, swayAt(time));
+  drawBody(ctx, now, picture, 1, share > 0.15 ? COLORS.slowed : COLORS.enemy, false);
 }
 
 function outline(ctx: CanvasRenderingContext2D, body: Box): void {
@@ -257,11 +309,7 @@ function healthBox(body: Box): Box {
 
 /** The sign under a finger, or null. */
 export function findSign(point: Point, state: FightState, pictures: Pictures): Sign | null {
-  const places: Record<Actor, Box> = {
-    human: standing('human', heroSize(state.human.id, pictures(`hero_${state.human.id}_usual`))),
-    animal: standing('animal', heroSize(state.animal.id, pictures(`hero_${state.animal.id}_usual`))),
-    enemy: enemyPlace(state.enemy.id && pictures(`enemy_${state.enemy.id.toLowerCase()}_idle`)),
-  };
+  const places = placesOf(state, pictures);
   for (const who of ['human', 'animal', 'enemy'] as const) {
     const sign = signAt(point, healthBox(places[who]), signsOf(state, who));
     if (sign) return sign;

@@ -15,7 +15,7 @@ import { heroesOf, inParty, partyAt } from '../src/game/party';
 import { wishOf } from '../src/game/people';
 import { finishQuest, happened, openQuests, startQuest, statusOf } from '../src/game/quests';
 import { learn, whyNotLearn } from '../src/game/talents';
-import { artOf, musicOf } from '../src/world/files';
+import { artOf, musicOf, skillSound } from '../src/world/files';
 import { standingEnemies, touched } from '../src/world/meet';
 import { createWorld, createWorldAt, walk } from '../src/world/walk';
 import type { World } from '../src/world/walk';
@@ -244,5 +244,5 @@ export function playWorld(zones: Zone[], seed = 1): Journey {
 /** The files that the zones ask for and that do not exist yet. Files are names without .png, .jpg or .mp3. */
 export function missingFiles(zones: Zone[], files: Set<string>): { art: string[]; sounds: string[] } {
   const missing = (names: string[]) => [...new Set(names)].filter((name) => !files.has(name)).sort();
-  return { art: missing([...zones.flatMap(artOf), 'bg_title_a']), sounds: missing([...zones.flatMap(musicOf), ...MORE_MUSIC]) };
+  return { art: missing([...zones.flatMap(artOf), 'bg_title_a']), sounds: missing([...zones.flatMap(musicOf), ...MORE_MUSIC, ...SKILL_IDS.map(skillSound)]) };
 }

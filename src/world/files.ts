@@ -1,5 +1,6 @@
 import type { HeroId } from '../data/balance';
 import { SKILL_IDS, SKILLS } from '../data/skills';
+import type { SkillId } from '../data/skills';
 import type { Zone } from '../data/zones';
 import { heroesOf } from '../game/party';
 import { iconName } from '../ui/menu';
@@ -23,6 +24,9 @@ export function artOf({ party, screens }: Zone): string[] {
   ]);
   return [...new Set([...heroes.flatMap(heroArt), ...icons, ...placed])];
 }
+
+/** The sound of a skill, like fight_bite_01. */
+export const skillSound = (id: SkillId) => `fight_${id.toLowerCase()}_01`;
 
 /** The music of a zone, each once. */
 export const musicOf = ({ screens }: Zone): string[] => [...new Set(screens.map(({ music }) => music))];
