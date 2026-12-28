@@ -1,4 +1,12 @@
 export interface Settings {
+  /** From 0 to 10. */
+  music: number;
+  sounds: number;
+  voices: number;
+  /** 0 slow, 1 normal, 2 fast. */
+  textSpeed: number;
+  /** 0 normal, 1 big, 2 very big. */
+  textSize: number;
   shake: boolean;
   /** Fights are shown at double speed. */
   fast: boolean;
@@ -8,20 +16,28 @@ export interface Settings {
 type Device = Pick<Storage, 'getItem' | 'setItem'>;
 
 const KEY = 'no-rest-beyond-settings';
-const START: Settings = { shake: true, fast: false };
+export const LOUDEST = 10;
+export const START: Settings = { music: 7, sounds: 8, voices: 8, textSpeed: 1, textSize: 0, shake: true, fast: false };
+/** The highest number for each setting that is a number. */
+export const HIGHEST = { music: LOUDEST, sounds: LOUDEST, voices: LOUDEST, textSpeed: 2, textSize: 2 };
 
 /** A browser may refuse to save or load. The game then goes on with the start settings. */
 export function loadSettings(device?: Device): Settings {
+  const settings = { ...START };
   try {
-    const saved: unknown = JSON.parse((device ?? localStorage).getItem(KEY) ?? '{}');
-    const { shake, fast } = saved as Partial<Settings>;
-    return {
-      shake: typeof shake === 'boolean' ? shake : START.shake,
-      fast: typeof fast === 'boolean' ? fast : START.fast,
-    };
+    const saved = JSON.parse((device ?? localStorage).getItem(KEY) ?? '{}') as Record<string, unknown> | null;
+    for (const name of ['shake', 'fast'] as const) {
+      const value = saved?.[name];
+      if (typeof value === 'boolean') settings[name] = value;
+    }
+    for (const name of Object.keys(HIGHEST) as (keyof typeof HIGHEST)[]) {
+      const value = saved?.[name];
+      if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= HIGHEST[name]) settings[name] = value;
+    }
   } catch {
-    return { ...START };
+    // The start settings are good.
   }
+  return settings;
 }
 
 export function saveSettings(settings: Settings, device?: Device): void {

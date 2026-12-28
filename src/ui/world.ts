@@ -20,7 +20,7 @@ import type { Walker, World } from '../world/walk';
 import { breathAt } from './breath';
 import { drawGlow, drawGoldLight, drawSparks } from './lights';
 import { ACTION_BOX, WORLD_BACK_BOX } from './buttons';
-import { COLORS, fillBox } from './draw';
+import { COLORS, fillBox, text } from './draw';
 import { button } from './kit';
 import { REST } from './moves';
 import type { Pose } from './moves';
@@ -45,12 +45,14 @@ export interface WorldView {
   action: string | null;
   /** The game goes on behind a panel, but its buttons are gone. */
   busy: boolean;
+  /** Above the heads of the people. */
+  signs?: Record<string, '!' | '?' | null>;
 }
 
 export function drawWorld(
   ctx: CanvasRenderingContext2D,
   world: World,
-  { screen, enemies, dark, closed, action, busy }: WorldView,
+  { screen, enemies, dark, closed, action, busy, signs = {} }: WorldView,
   pair: PairId,
   pictures: Pictures,
   time: number,
@@ -64,6 +66,8 @@ export function drawWorld(
   }
   for (const person of screen.people) {
     drawPlaced(ctx, person, `person_${person.id}_idle`, PERSON_BODY, PERSON_PICTURE_HEIGHT, COLORS.dim, camera, pictures);
+    const sign = signs[person.id];
+    if (sign) text(ctx, sign, person.x - camera, GROUND - PERSON_PICTURE_HEIGHT - 32 + 5 * Math.sin(time / 350), 56, COLORS.open);
   }
   for (const enemy of enemies) {
     const name = `enemy_${enemy.id.toLowerCase()}_idle`;

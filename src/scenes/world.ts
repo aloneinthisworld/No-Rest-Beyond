@@ -1,12 +1,30 @@
 import { MEET } from '../data/meet';
+import { QUESTS } from '../data/quests';
+import type { QuestId } from '../data/quests';
+import type { Flag } from '../data/talk';
+import { TALKS } from '../data/talks';
 import { PAIRS } from '../data/pairs';
 import { SHOPS } from '../data/shops';
-import { BAG_TEXTS, FIGHT_TEXTS, HERO_NAMES, MENU_PANEL_TEXTS, SAVE_TEXTS, SHOP_TEXTS, TALENT_TEXTS, WORLD_TEXTS } from '../data/texts';
+import {
+  BAG_TEXTS,
+  FIGHT_TEXTS,
+  HERO_NAMES,
+  MENU_PANEL_TEXTS,
+  QUEST_TEXTS,
+  SAVE_TEXTS,
+  SETTING_TEXTS,
+  SHOP_TEXTS,
+  TALENT_TEXTS,
+  TALK_TEXTS,
+  WORLD_TEXTS,
+} from '../data/texts';
 import { WALK } from '../data/walk';
 import { ZONES } from '../data/zones';
 import { afterFight, breathe, fightWith, goTo, restAt } from '../game/game';
 import type { Game } from '../game/game';
 import { levelOf } from '../game/levels';
+import { signOf, wishOf } from '../game/people';
+import { finishQuest, happened, startQuest } from '../game/quests';
 import { forget } from '../game/talents';
 import { save } from '../save/saves';
 import type { Saved, Slot } from '../save/saves';
@@ -27,10 +45,13 @@ import { createLevelUp } from './level-up';
 import { createMenu } from './menu';
 import { createMessage } from './message';
 import type { Answer, Desk, Panel } from './panel';
+import { createQuestLog, rewardLines } from './quest-log';
 import { OWN_SLOTS, createSaveList, describeSave } from './save-list';
 import { isEnter } from './scene';
 import type { App, Scene } from './scene';
+import { createSettings } from './settings';
 import { createShop } from './shop';
+import { createTalk } from './talk';
 import { createTalents } from './talents';
 import { createTitleScene } from './title';
 
@@ -74,8 +95,9 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     app.save();
   };
   const goOn = { label: FIGHT_TEXTS.goOn, act: close };
+  const levelUp = (from: Game) => createLevelUp(from, game, [{ label: TALENT_TEXTS.title, act: () => openTalents(close) }, goOn]);
   if (wakes) panel = createMessage(WORLD_TEXTS.wakes, WORLD_TEXTS.wakesLines, [goOn]);
-  else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = createLevelUp(before, game, [{ label: TALENT_TEXTS.title, act: () => openTalents(close) }, goOn]);
+  else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = levelUp(before);
 
   const enemies = () => standingEnemies(game.place, screenAt(ZONES, game.place), game, clock);
   const change = (next: Game) => (app.game = game = next);
@@ -102,6 +124,8 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
       createMenu([
         { label: BAG_TEXTS.open, act: () => open(createBag(desk, leave(openMenu))) },
         { label: TALENT_TEXTS.title, act: () => openTalents(openMenu) },
+        { label: QUEST_TEXTS.open, act: () => open(createQuestLog(game, openMenu)) },
+        { label: SETTING_TEXTS.title, act: () => open(createSettings(app, openMenu)) },
         { label: MENU_PANEL_TEXTS.save, act: openSaves },
         { label: MENU_PANEL_TEXTS.title_screen, act: goBack },
         { label: MENU_PANEL_TEXTS.close, act: close },
@@ -167,7 +191,44 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     if (shop && near.some(({ id }) => id === 'shop')) {
       return { label: SHOP_TEXTS.open, act: () => open(createShop(desk, shop, leave(close))) };
     }
+    const person = screenAt(ZONES, game.place).people.find(({ x }) => Math.abs(x - world.human.x) < MEET.near);
+    if (person) return { label: TALK_TEXTS.talk, act: () => talkTo(person.id) };
     return undefined;
+  }
+
+  function say(talk: string, after: () => void): void {
+    const done = (flags: Flag[]) => {
+      change({ ...game, flags: [...new Set([...game.flags, ...flags])] });
+      app.save();
+      after();
+    };
+    open(createTalk(app, TALKS[talk], done));
+  }
+
+  function talkTo(person: string): void {
+    const wish = wishOf(game, person);
+    change(happened(game, { type: 'talk', person }));
+    if (wish.type === 'talk') return say(wish.talk, close);
+    const { quest } = wish;
+    const { talks, title, steps } = QUESTS[quest];
+    if (wish.type === 'going') return say(talks.going, close);
+    if (wish.type === 'end') return say(talks.end, () => thank(quest));
+    const accept = () => {
+      change(startQuest(game, quest));
+      app.save();
+      close();
+    };
+    const answers = [{ label: QUEST_TEXTS.yes, act: accept }, { label: QUEST_TEXTS.later, act: close }];
+    say(talks.start, () => open(createMessage(title, [steps[0].says, QUEST_TEXTS.fresh], answers)));
+  }
+
+  /** The reward, and then perhaps a new level. */
+  function thank(quest: QuestId): void {
+    const before = game;
+    change(finishQuest(game, quest));
+    app.save();
+    const act = () => (levelOf(game.xp) > levelOf(before.xp) ? open(levelUp(before)) : close());
+    open(createMessage(QUEST_TEXTS.done, rewardLines(quest), [{ ...goOn, act }]));
   }
 
   function rest(): void {
@@ -226,6 +287,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         closed: Math.min(1, closing / MEET.closeTime),
         action: here()?.label ?? null,
         busy: panel !== null || resting !== null,
+        signs: Object.fromEntries(screenAt(ZONES, game.place).people.map(({ id }) => [id, signOf(game, id)])),
       };
       drawWorld(ctx, world, view, game.pair, app.pictures, clock);
       if (closing === 0) drawCondition(ctx, game, calm);
@@ -248,7 +310,10 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     move(point, by) {
       if (hands.isHeld(by)) hands.press(by, sideOf(point));
     },
-    up: (by) => hands.release(by),
+    up(by) {
+      hands.release(by);
+      panel?.up?.();
+    },
     key(code) {
       if (panel) panel.key(code);
       else if (resting !== null || met) return;

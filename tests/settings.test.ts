@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSettings, saveSettings } from '../src/save/settings';
+import { START, loadSettings, saveSettings } from '../src/save/settings';
 
 const memory = (start: Record<string, string> = {}) => {
   const data = { ...start };
@@ -17,20 +17,20 @@ const broken = {
 describe('the settings on this device', () => {
   it('start with shake on and normal speed, and remember changes', () => {
     const device = memory();
-    expect(loadSettings(device)).toEqual({ shake: true, fast: false });
-    saveSettings({ shake: false, fast: true }, device);
-    expect(loadSettings(device)).toEqual({ shake: false, fast: true });
+    expect(loadSettings(device)).toEqual(START);
+    saveSettings({ ...START, shake: false, fast: true, music: 0, textSize: 2 }, device);
+    expect(loadSettings(device)).toEqual({ ...START, shake: false, fast: true, music: 0, textSize: 2 });
   });
 
   it('still load from the first format, which had no speed', () => {
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":false}' }))).toEqual({ shake: false, fast: false });
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":false}' }))).toEqual({ ...START, shake: false });
   });
 
   it('never stop the game when the device refuses or the text is damaged', () => {
-    expect(loadSettings(broken)).toEqual({ shake: true, fast: false });
-    expect(() => saveSettings({ shake: false, fast: true }, broken)).not.toThrow();
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{oops' }))).toEqual({ shake: true, fast: false });
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': 'null' }))).toEqual({ shake: true, fast: false });
-    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":"x"}' }))).toEqual({ shake: true, fast: false });
+    expect(loadSettings(broken)).toEqual(START);
+    expect(() => saveSettings(START, broken)).not.toThrow();
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{oops' }))).toEqual(START);
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': 'null' }))).toEqual(START);
+    expect(loadSettings(memory({ 'no-rest-beyond-settings': '{"shake":"x","music":11,"voices":-1,"textSize":0.5}' }))).toEqual(START);
   });
 });

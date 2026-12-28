@@ -1,7 +1,7 @@
 import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
-import { FIGHT_TEXTS, HERO_NAMES, MISTAKE_TEXTS, TITLE_TEXTS } from '../data/texts';
-import { BIG_BOXES, PAIR_BOX, SHAKE_BOX, START_BOSS_BOX, START_BOX } from './buttons';
+import { FIGHT_TEXTS, HERO_NAMES, MISTAKE_TEXTS, SETTING_TEXTS, TITLE_TEXTS } from '../data/texts';
+import { BIG_BOXES, PAIR_BOX, SETTINGS_BOX, START_BOSS_BOX, START_BOX } from './buttons';
 import { COLORS, fillBox, text } from './draw';
 import { button } from './kit';
 import { GAME_HEIGHT, GAME_WIDTH } from './screen';
@@ -14,7 +14,7 @@ export function drawMistakes(ctx: CanvasRenderingContext2D, mistakes: string[]):
 }
 
 /** Labels is what the three big buttons say, from top to bottom. */
-export function drawTitle(ctx: CanvasRenderingContext2D, big: string[], pair: PairId, shake: boolean): void {
+export function drawTitle(ctx: CanvasRenderingContext2D, big: string[], pair: PairId): void {
   const { human, animal } = PAIRS[pair];
   fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
   text(ctx, 'No Rest Beyond', GAME_WIDTH / 2, 90, 56);
@@ -22,5 +22,5 @@ export function drawTitle(ctx: CanvasRenderingContext2D, big: string[], pair: Pa
   button(ctx, START_BOX, FIGHT_TEXTS.start, true);
   button(ctx, START_BOSS_BOX, FIGHT_TEXTS.startBoss, true);
   button(ctx, PAIR_BOX, TITLE_TEXTS.pair(HERO_NAMES[human], HERO_NAMES[animal]), true);
-  button(ctx, SHAKE_BOX, TITLE_TEXTS.shake(shake), true);
+  button(ctx, SETTINGS_BOX, SETTING_TEXTS.title, true);
 }

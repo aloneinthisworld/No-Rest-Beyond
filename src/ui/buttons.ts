@@ -38,7 +38,7 @@ const small = (n: number): Box => ({ x: GAP + n * 236, y: TOP, width: 224, heigh
 export const START_BOX = small(0);
 export const START_BOSS_BOX = small(1);
 export const PAIR_BOX = small(2);
-export const SHAKE_BOX = small(3);
+export const SETTINGS_BOX = small(3);
 /** During a fight, in the top right corner. Only for testing: take it out before release. */
 export const SPEED_BOX: Box = { x: 816, y: 14, width: 130, height: HEIGHT };
 

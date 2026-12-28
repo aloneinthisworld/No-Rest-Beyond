@@ -27,6 +27,7 @@ export interface App {
   /** The journey, or null before it begins. */
   game: Game | null;
   go(scene: Scene): void;
+  set<K extends keyof Settings>(setting: K, value: Settings[K]): void;
   /** Keeps the journey in the automatic place. */
   save(): void;
   /** Turns a setting on or off and remembers it. */

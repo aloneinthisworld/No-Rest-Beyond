@@ -6,12 +6,13 @@ import { ZONES } from '../data/zones';
 import { newGame } from '../game/game';
 import { SLOTS, load } from '../save/saves';
 import type { Saved } from '../save/saves';
-import { BIG_BOXES, PAIR_BOX, SHAKE_BOX, START_BOSS_BOX, START_BOX } from '../ui/buttons';
+import { BIG_BOXES, PAIR_BOX, SETTINGS_BOX, START_BOSS_BOX, START_BOX } from '../ui/buttons';
 import { isInside } from '../ui/screen';
 import { drawTitle } from '../ui/title';
 import { createFightScene } from './fight';
 import { createMessage } from './message';
 import type { Panel } from './panel';
+import { createSettings } from './settings';
 import { createSaveList } from './save-list';
 import { isEnter, numberOf } from './scene';
 import type { App, Scene } from './scene';
@@ -80,12 +81,12 @@ export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
     { box: START_BOX, act: () => app.go(fight(false)) },
     { box: START_BOSS_BOX, act: () => app.go(fight(true)) },
     { box: PAIR_BOX, act: () => (pair = pair === 'first' ? 'second' : 'first') },
-    { box: SHAKE_BOX, act: () => app.toggle('shake') },
+    { box: SETTINGS_BOX, act: () => (panel = createSettings(app, close)) },
   ];
   return {
     moving: false,
     draw(ctx) {
-      drawTitle(ctx, big.map(({ label }) => label), pair, app.settings.shake);
+      drawTitle(ctx, big.map(({ label }) => label), pair);
       panel?.draw(ctx, 0);
     },
     down: (point) => (panel ? panel.down(point) : choices.find(({ box }) => isInside(point, box))?.act()),

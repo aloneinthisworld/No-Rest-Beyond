@@ -1,3 +1,4 @@
+import { START } from '../src/save/settings';
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import { FEEL } from '../src/data/feel';
@@ -54,7 +55,7 @@ describe('the picture in the fight', () => {
       [],
       null,
       newShow(),
-      { shake: true, fast: false },
+      START,
       (name) => (has.includes(name) ? picture(name) : null),
       0,
       mood,

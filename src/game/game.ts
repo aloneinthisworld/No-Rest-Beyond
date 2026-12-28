@@ -11,6 +11,8 @@ import type { GearId } from '../data/gear';
 import type { Bag } from '../data/items';
 import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
+import type { QuestId } from '../data/quests';
+import type { Flag } from '../data/talk';
 import { FIRST_SKILLS } from '../data/talents';
 import type { Learned } from '../data/skills';
 import type { Zone } from '../data/zones';
@@ -19,6 +21,8 @@ import type { Place } from '../world/zones';
 import { powerOf } from './gear';
 import type { Worn } from './gear';
 import { MAX_XP, levelOf } from './levels';
+import { happened } from './quests';
+import type { QuestState } from './quests';
 
 /** How a hero is between two fights. */
 export interface Condition {
@@ -46,6 +50,9 @@ export interface Game {
   bonesEver: number;
   /** Names from data/story-items.ts. */
   story: string[];
+  /** What was said and chosen in talks. */
+  flags: Flag[];
+  quests: Record<QuestId, QuestState>;
   heroes: Record<HeroId, Condition>;
   place: Place;
   /** Where the human stands on this screen. */
@@ -76,6 +83,8 @@ export function newGame(zones: Zone[], seed = 1): Game {
     finds: {},
     bonesEver: 0,
     story: [],
+    flags: [],
+    quests: {},
     heroes: {} as Game['heroes'],
     place,
     x: 0,
@@ -146,7 +155,10 @@ export function afterFight(game: Game, key: string, fight: FightState): Game {
   }
   const after = { ...game, heroes, bag: fight.bag };
   if (fight.result !== 'won') return after;
-  const won = { ...collect(after, fight), beaten: [...game.beaten, key] };
+  let won: Game = { ...collect(after, fight), beaten: [...game.beaten, key] };
+  if (fight.enemy.id) won = happened(won, { type: 'defeat', enemy: fight.enemy.id });
+  const find = fight.reward?.drop && fight.enemy.id && ENEMIES[fight.enemy.id].drop;
+  if (find) won = happened(won, { type: 'collect', find });
   // A new level makes everyone well again.
   return levelOf(won.xp) > levelOf(game.xp) ? rested(won) : won;
 }
@@ -164,5 +176,6 @@ function collect(game: Game, { reward, enemy }: FightState): Game {
 
 /** The pair comes to another screen. In a new zone everyone they beat is back. */
 export function goTo(game: Game, place: Place, x: number): Game {
-  return { ...game, place, x, ...(place.zone === game.place.zone ? {} : allBack(game)) };
+  const there = { ...game, place, x, ...(place.zone === game.place.zone ? {} : allBack(game)) };
+  return happened(there, { type: 'reach', ...place });
 }

@@ -40,7 +40,10 @@ const app: App = {
     if (app.game) save('auto', app.game, Date.now());
   },
   toggle(setting) {
-    app.settings[setting] = !app.settings[setting];
+    app.set(setting, !app.settings[setting]);
+  },
+  set(setting, value) {
+    app.settings[setting] = value;
     saveSettings(app.settings);
   },
   press(point) {

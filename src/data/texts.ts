@@ -32,7 +32,6 @@ export const TITLE_TEXTS = {
   goOn: 'Continue',
   load: 'Your saves',
   pair: (human: string, animal: string) => `${human} and ${animal}`,
-  shake: (on: boolean) => `Screen shake: ${on ? 'on' : 'off'}`,
 };
 
 export const STAT_NAMES: Record<keyof Stats, string> = {
@@ -128,6 +127,39 @@ export const SHOP_TEXTS = {
   sellQuestion: (name: string) => `Sell ${name}?`,
   nothing: 'You have nothing to sell.',
   no: 'No',
+};
+
+export const TALK_TEXTS = { more: '>', talk: 'Talk' };
+
+export const QUEST_TEXTS = {
+  title: 'What we want to do',
+  open: 'Quests',
+  none: 'Nothing now. Talk to people with a sign above their head.',
+  kinds: { main: 'Main', side: 'Side' },
+  xp: (xp: number) => `+${xp} XP`,
+  fresh: 'Will you help?',
+  yes: 'Yes',
+  later: 'Later',
+  done: 'Well done!',
+};
+
+export const SETTING_TEXTS = {
+  title: 'Settings',
+  names: {
+    music: 'Music',
+    sounds: 'Sounds',
+    voices: 'Voices',
+    textSpeed: 'Text speed',
+    textSize: 'Text size',
+    shake: 'Screen shake',
+    fast: 'Fight speed',
+  },
+  values: {
+    textSpeed: ['Slow', 'Normal', 'Fast'],
+    textSize: ['Normal', 'Big', 'Very big'],
+    shake: ['Off', 'On'],
+    fast: ['1x', '2x'],
+  },
 };
 
 export const MENU_PANEL_TEXTS = {

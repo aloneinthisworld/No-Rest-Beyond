@@ -1,3 +1,4 @@
+import { START } from '../src/save/settings';
 import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/combat/fight';
 import type { HeroId } from '../src/data/balance';
@@ -38,7 +39,7 @@ describe('in the fight', () => {
       get: (_, name) => (...values: unknown[]) => (log[String(name)] ??= []).push(values),
       set: () => true,
     });
-    drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), { shake: true, fast: false }, (name) =>
+    drawFight(pen as unknown as CanvasRenderingContext2D, fight, [], null, newShow(), START, (name) =>
       name === 'hero_rose_usual' ? picture : null, time);
     return log;
   }
