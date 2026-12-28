@@ -2,7 +2,7 @@ import { GAME_WIDTH, fitScreen } from './screen';
 
 /** The game always draws in 960 x 540, on as many real pixels as the screen has.
  *  Start calls draw, and then again whenever the size changes. */
-export function openStage(draw: () => void): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; start: () => void } {
+export function openStage(draw: () => void): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; start: () => void; resize: () => void } {
   const stage = document.querySelector<HTMLDivElement>('#stage')!;
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const ctx = canvas.getContext('2d')!;
@@ -19,6 +19,7 @@ export function openStage(draw: () => void): { canvas: HTMLCanvasElement; ctx: C
   return {
     canvas,
     ctx,
+    resize,
     start: () => {
       new ResizeObserver(resize).observe(stage);
       resize();

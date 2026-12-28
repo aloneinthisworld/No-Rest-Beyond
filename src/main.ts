@@ -5,6 +5,7 @@ import { isEnter } from './scenes/scene';
 import type { App, Scene } from './scenes/scene';
 import { createLoadingScene } from './scenes/loading';
 import { createTitleScene } from './scenes/title';
+import { createTrippedScene } from './scenes/tripped';
 import { createPlayer } from './sound/player';
 import { KIT_ART, touch, useKit } from './ui/kit';
 import { createPictures, loadPicture } from './ui/pictures';
@@ -15,7 +16,7 @@ import { drawPause } from './ui/pause';
 import { drawMistakes } from './ui/title';
 import { checkZones } from './world/zones';
 
-const { canvas, ctx, start } = openStage(draw);
+const { canvas, ctx, start, resize } = openStage(draw);
 
 /** A quick tap is seen for at least this long, in milliseconds. */
 const PRESS_TIME = 140;
@@ -27,6 +28,8 @@ let nextFrame = 0;
 let lastFrame = 0;
 /** The player looked at something else, and has not come back with a touch or a key yet. */
 let paused = false;
+/** The kind words are being drawn right now. */
+let tripped = false;
 
 /** What is wrong with the zones. Then the game does not start and says so. */
 const mistakes = checkZones(ZONES);
@@ -63,6 +66,20 @@ const app: App = {
 useKit(app.pictures);
 let scene: Scene = createLoadingScene(app, [...KIT_ART, 'bg_title_a'], () => createTitleScene(app));
 
+/** When something breaks, the player sees kind words instead of a frozen picture. */
+function trip(error: unknown): void {
+  console.error(error);
+  // An error in the middle of a drawing leaves its settings behind.
+  ctx.reset();
+  paused = false;
+  // If even the kind words break, they are not tried again and again.
+  if (tripped) return;
+  tripped = true;
+  app.go(createTrippedScene(app, error));
+  resize();
+  tripped = false;
+}
+
 function draw(): void {
   cancelAnimationFrame(nextFrame);
   if (mistakes.length > 0) {
@@ -72,7 +89,12 @@ function draw(): void {
   const now = performance.now();
   const time = Math.min(now - lastFrame, LONGEST);
   lastFrame = now;
-  scene.draw(ctx, paused ? 0 : time);
+  try {
+    scene.draw(ctx, paused ? 0 : time);
+  } catch (error) {
+    trip(error);
+    return;
+  }
   if (paused) drawPause(ctx);
   else if (scene.moving) nextFrame = requestAnimationFrame(draw);
 }
@@ -142,6 +164,8 @@ function goOn(): boolean {
   return true;
 }
 
+// Errors after a touch or a key end up here. Errors without an error object come from the browser or an extension.
+window.addEventListener('error', ({ error }) => error && trip(error));
 window.addEventListener('blur', pause);
 // Phones often close a page without a word. Hidden is the last moment that is certain.
 document.addEventListener('visibilitychange', () => {

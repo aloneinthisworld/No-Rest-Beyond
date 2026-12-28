@@ -4,13 +4,22 @@ import { CODE_TEXTS } from '../data/texts';
  * A real text field over the game, because a phone can only copy from and paste into one.
  * With words it shows them to copy. Without, the player pastes, and use says what is wrong or null when all is well.
  */
-export function openCodeBox(plan: { words: string } | { use: (words: string) => string | null }): void {
+export function openCodeBox(plan: { words: string; title?: string } | { use: (words: string) => string | null }): void {
   const box = document.createElement('div');
   box.className = 'code-box';
   const title = document.createElement('p');
   const field = document.createElement('textarea');
   const buttons = document.createElement('div');
-  const close = () => box.remove();
+  const close = () => {
+    box.remove();
+    window.removeEventListener('keydown', onKey, true);
+  };
+  // Before the game hears it, and also when the field is not chosen.
+  const onKey = (event: KeyboardEvent) => {
+    if (!box.contains(event.target as Node)) event.stopImmediatePropagation();
+    if (event.code === 'Escape') close();
+  };
+  window.addEventListener('keydown', onKey, true);
   const add = (label: string, act: () => void) => {
     const button = document.createElement('button');
     button.textContent = label;
@@ -20,7 +29,7 @@ export function openCodeBox(plan: { words: string } | { use: (words: string) => 
 
   field.spellcheck = false;
   if ('words' in plan) {
-    title.textContent = CODE_TEXTS.copyLine;
+    title.textContent = plan.title ?? CODE_TEXTS.copyLine;
     field.value = plan.words;
     field.readOnly = true;
     add(CODE_TEXTS.copy, async () => {
@@ -44,10 +53,7 @@ export function openCodeBox(plan: { words: string } | { use: (words: string) => 
 
   // The game must not hear what happens in here.
   for (const type of ['keydown', 'keyup', 'pointerdown', 'pointermove', 'pointerup', 'contextmenu']) {
-    box.addEventListener(type, (event) => {
-      event.stopPropagation();
-      if (event instanceof KeyboardEvent && type === 'keydown' && event.code === 'Escape') close();
-    });
+    box.addEventListener(type, (event) => event.stopPropagation());
   }
   box.append(title, field, buttons);
   document.body.append(box);

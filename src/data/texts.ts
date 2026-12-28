@@ -159,6 +159,14 @@ export const MAP_TEXTS = {
 };
 export const PARTY_TEXTS = { swap: 'Other pair', comes: (human: string, animal: string) => `${human} and ${animal}`, line: 'They go on from here.' };
 
+export const TRIP_TEXTS = {
+  title: 'Something tripped.',
+  lines: ['Your save is safe.'],
+  copy: 'Copy details',
+  send: 'Send this to whoever makes the game.',
+  lamp: 'To the lamp',
+  start: 'To the title',
+};
 export const LOADING_TEXTS = { wait: 'The road is being swept.' };
 export const PAUSE_TEXTS = { title: 'The road waits.', goOn: 'Continue' };
 
