@@ -129,6 +129,21 @@ export const SHOP_TEXTS = {
   no: 'No',
 };
 
+export const CODE_TEXTS = {
+  give: 'Copy out',
+  take: 'Paste in',
+  which: 'Which one do you take along?',
+  copyLine: 'Send this code to your other device.',
+  copy: 'Copy',
+  copied: 'Copied. Now paste it into the game over there.',
+  pasteLine: 'Paste the code from your other device here.',
+  use: 'Use it',
+  close: 'Close',
+  wrong: 'This code is not whole. Nothing was changed. Please copy it again.',
+  found: 'We found your journey.',
+  play: 'Play it',
+};
+
 export const TALK_TEXTS = { more: '>', talk: 'Talk' };
 
 export const QUEST_TEXTS = {

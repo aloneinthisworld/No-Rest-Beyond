@@ -36,6 +36,7 @@ const app: App = {
     scene = next;
     lastFrame = performance.now();
   },
+  redraw: () => draw(),
   save() {
     if (app.game) save('auto', app.game, Date.now());
   },

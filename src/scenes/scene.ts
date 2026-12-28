@@ -28,6 +28,8 @@ export interface App {
   game: Game | null;
   go(scene: Scene): void;
   set<K extends keyof Settings>(setting: K, value: Settings[K]): void;
+  /** Draws once more, after something that was not a touch or a key. */
+  redraw(): void;
   /** Keeps the journey in the automatic place. */
   save(): void;
   /** Turns a setting on or off and remembers it. */

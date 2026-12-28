@@ -31,3 +31,42 @@ body {
   flex: none;
   touch-action: none;
 }
+
+/* The text field for a save code. It lies over the game. */
+.code-box {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgb(13 11 14 / 95%);
+  color: #d9cbb0;
+  font: 18px Lora, Georgia, serif;
+  touch-action: auto;
+}
+.code-box p {
+  margin: 0;
+  text-align: center;
+}
+.code-box textarea {
+  width: min(560px, 90vw);
+  height: 32vh;
+  border: 2px solid #8a6a3c;
+  background: #17140f;
+  color: #d9cbb0;
+  font: 14px monospace;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.code-box button {
+  min-width: 120px;
+  min-height: 48px;
+  margin: 0 8px;
+  border: 2px solid #8a6a3c;
+  background: #2a2420;
+  color: inherit;
+  font: inherit;
+}

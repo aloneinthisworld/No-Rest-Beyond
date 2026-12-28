@@ -1,19 +1,21 @@
 import { BOSS_TEST } from '../data/balance';
 import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
-import { SAVE_TEXTS, TITLE_TEXTS } from '../data/texts';
+import { CODE_TEXTS, SAVE_TEXTS, TITLE_TEXTS } from '../data/texts';
 import { ZONES } from '../data/zones';
 import { newGame } from '../game/game';
+import { fromCode, toCode } from '../save/code';
 import { SLOTS, load } from '../save/saves';
 import type { Saved } from '../save/saves';
 import { BIG_BOXES, PAIR_BOX, SETTINGS_BOX, START_BOSS_BOX, START_BOX } from '../ui/buttons';
+import { openCodeBox } from '../ui/code-box';
 import { isInside } from '../ui/screen';
 import { drawTitle } from '../ui/title';
 import { createFightScene } from './fight';
 import { createMessage } from './message';
 import type { Panel } from './panel';
 import { createSettings } from './settings';
-import { createSaveList } from './save-list';
+import { createSaveList, describeSave } from './save-list';
 import { isEnter, numberOf } from './scene';
 import type { App, Scene } from './scene';
 import { createWorldScene } from './world';
@@ -43,6 +45,7 @@ export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
   function play({ game, older }: Saved): void {
     const start = () => {
       app.game = game;
+      app.save();
       app.go(createWorldScene(app, game));
     };
     if (older) panel = createMessage(SAVE_TEXTS.older, SAVE_TEXTS.olderLines, [{ label: TITLE_TEXTS.goOn, act: start }]);
@@ -62,8 +65,30 @@ export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
     ]);
   }
 
-  const openSaves = () =>
-    (panel = createSaveList(SAVE_TEXTS.loadTitle, SLOTS, (_, found) => found && play(found), close));
+  function openSaves(): void {
+    const more = [
+      { label: CODE_TEXTS.give, act: giveCode },
+      { label: CODE_TEXTS.take, act: takeCode },
+    ];
+    panel = createSaveList(SAVE_TEXTS.loadTitle, SLOTS, (_, found) => found && play(found), close, more);
+  }
+  function giveCode(): void {
+    const give = (_: unknown, found: Saved | null) => found && openCodeBox({ words: toCode(found.game, found.at) });
+    panel = createSaveList(CODE_TEXTS.which, SLOTS, give, openSaves);
+  }
+  function takeCode(): void {
+    const use = (words: string) => {
+      const game = fromCode(words, ZONES);
+      if (!game) return CODE_TEXTS.wrong;
+      panel = createMessage(CODE_TEXTS.found, [describeSave(game), SAVE_TEXTS.startNewLines[0]], [
+        { label: CODE_TEXTS.play, act: () => play({ game, at: Date.now(), older: false }) },
+        { label: SAVE_TEXTS.replaceNo, act: openSaves },
+      ]);
+      app.redraw();
+      return null;
+    };
+    openCodeBox({ use });
+  }
 
   const saved = load('auto', ZONES);
   const big = saved
