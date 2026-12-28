@@ -14,7 +14,8 @@
     "progress": "node tools/progress.mjs",
     "cutout": "node tools/cutout.mjs",
     "cut-ui": "node tools/cut-ui.mjs",
-    "simulate": "node tools/run-simulate.mjs"
+    "simulate": "node tools/run-simulate.mjs",
+    "robot": "node tools/run-robot.mjs"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
