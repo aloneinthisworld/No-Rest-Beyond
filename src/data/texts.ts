@@ -16,6 +16,7 @@ export const REFUSALS = {
   fallen: 'This cannot wake a fallen friend.',
   nobodyFell: 'Nobody has fallen.',
   notIll: 'Nothing to heal.',
+  onlyInFights: 'This helps only in a fight.',
   notOnBosses: 'A boss does not listen.',
   energy: (missing: number) => `Needs ${missing} more energy.`,
   notYours: 'This hero does not know that skill.',
@@ -88,6 +89,47 @@ export const SKILL_WORDS = {
   hide: (rounds: number, times: number) => `Waits ${rounds === 1 ? '1 round' : `${rounds} rounds`}. Critical: ${times} times.`,
 };
 
+export const MONEY_TEXTS = { gold: 'gold', silver: 'silver', copper: 'copper' };
+
+export const BAG_TEXTS = {
+  title: 'Your bag',
+  open: 'Bag',
+  filters: { gear: 'Gear', food: 'Food', finds: 'Finds', story: 'Story' },
+  empty: 'Nothing here yet.',
+  count: (count: number) => `${count}`,
+  ofNine: (count: number) => `${count} of 9`,
+  wornBy: (hero: string) => `${hero} wears it`,
+  slots: { weapon: 'Weapon', collar: 'Collar', armor: 'Armor', charm: 'Charm' },
+  only: { humans: 'for hands', animals: 'for paws' },
+  adds: (what: string, amount: number) => `${amount > 0 ? '+' : ''}${amount} ${what}`,
+  parts: { weapon: 'damage', armor: 'health' },
+  whoWears: (name: string) => `${name}: who wears it?`,
+  whoEats: (name: string) => `${name}: for whom?`,
+  wears: (name: string) => `wears ${name}`,
+  wearsNothing: 'wears nothing there',
+  same: 'the same',
+  takeOff: 'Take it off',
+  health: (health: number, full: number) => `${health} of ${full} health`,
+  set: (count: number, stat: string) => (count >= 5 ? `+1 ${stat} for everyone.` : `${5 - count} more for +1 ${stat}.`),
+  look: 'Look',
+  pile: "Rose's bones",
+  line: "Dexter's fish",
+};
+
+export const SHOP_TEXTS = {
+  open: 'Shop',
+  buy: 'Buy',
+  sell: 'Sell',
+  sellTitle: 'What do you sell?',
+  missing: (money: string) => `${money} short`,
+  full: 'You carry nine',
+  have: (count: number) => `You have ${count}.`,
+  buyQuestion: (name: string) => `Buy ${name}?`,
+  sellQuestion: (name: string) => `Sell ${name}?`,
+  nothing: 'You have nothing to sell.',
+  no: 'No',
+};
+
 export const MENU_PANEL_TEXTS = {
   title: 'Rest a moment',
   open: 'Menu',
@@ -133,6 +175,7 @@ export const MENU_TEXTS = {
   cost: (energy: number) => `${energy} energy`,
   left: (count: number) => `${count} left`,
   pair: 'the pair',
+  friend: 'one friend',
   missing: (missing: number) => `Needs ${missing} more`,
   health: (health: number, full: number) => `${health} of ${full} health`,
   targets: { swap: 'Takes the next hit.', shield: 'Gets the shield.' },

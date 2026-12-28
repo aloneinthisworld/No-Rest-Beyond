@@ -52,7 +52,10 @@ export const ZONES: Zone[] = [
         width: 1600,
         enemies: [{ id: 'thornBoar', x: 1150 }],
         people: [],
-        objects: [{ id: 'lamp', x: 520 }],
+        objects: [
+          { id: 'lamp', x: 520 },
+          { id: 'shop', x: 800 },
+        ],
         exits: { right: { screen: 'road' } },
         music: 'music_zone01_01',
       },

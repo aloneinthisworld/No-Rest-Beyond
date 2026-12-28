@@ -50,7 +50,7 @@ export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
 
   function startNew(): void {
     const start = () => {
-      app.game = newGame(ZONES);
+      app.game = newGame(ZONES, Date.now() % 1e9);
       app.go(createWorldScene(app, app.game));
       app.save();
     };

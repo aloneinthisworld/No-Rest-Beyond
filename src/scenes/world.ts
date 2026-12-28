@@ -1,6 +1,7 @@
 import { MEET } from '../data/meet';
 import { PAIRS } from '../data/pairs';
-import { FIGHT_TEXTS, HERO_NAMES, MENU_PANEL_TEXTS, SAVE_TEXTS, TALENT_TEXTS, WORLD_TEXTS } from '../data/texts';
+import { SHOPS } from '../data/shops';
+import { BAG_TEXTS, FIGHT_TEXTS, HERO_NAMES, MENU_PANEL_TEXTS, SAVE_TEXTS, SHOP_TEXTS, TALENT_TEXTS, WORLD_TEXTS } from '../data/texts';
 import { WALK } from '../data/walk';
 import { ZONES } from '../data/zones';
 import { afterFight, breathe, fightWith, goTo, restAt } from '../game/game';
@@ -20,14 +21,16 @@ import { isCalm, standingEnemies, touched } from '../world/meet';
 import type { Standing } from '../world/meet';
 import { createWorld, createWorldAt, walk } from '../world/walk';
 import { exitTaken, screenAt } from '../world/zones';
+import { createBag } from './bag';
 import { createFightScene } from './fight';
 import { createLevelUp } from './level-up';
 import { createMenu } from './menu';
 import { createMessage } from './message';
-import type { Panel } from './panel';
+import type { Answer, Desk, Panel } from './panel';
 import { OWN_SLOTS, createSaveList, describeSave } from './save-list';
 import { isEnter } from './scene';
 import type { App, Scene } from './scene';
+import { createShop } from './shop';
 import { createTalents } from './talents';
 import { createTitleScene } from './title';
 
@@ -74,15 +77,15 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   if (wakes) panel = createMessage(WORLD_TEXTS.wakes, WORLD_TEXTS.wakesLines, [goOn]);
   else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = createLevelUp(before, game, [{ label: TALENT_TEXTS.title, act: () => openTalents(close) }, goOn]);
 
-  const enemies = () => standingEnemies(game.place, screenAt(ZONES, game.place), game.beaten, clock);
+  const enemies = () => standingEnemies(game.place, screenAt(ZONES, game.place), game, clock);
   const change = (next: Game) => (app.game = game = next);
 
-  function startFight({ key, id }: Standing): void {
+  function startFight({ key, id, golden }: Standing): void {
     change({ ...game, x: world.human.x });
     const { facing: looks } = world.human;
     app.go(
       createFightScene(app, {
-        setup: fightWith(game, id),
+        setup: fightWith(game, id, golden),
         done: (fight) => {
           const before = game;
           change(afterFight(game, key, fight));
@@ -97,6 +100,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   function openMenu(): void {
     open(
       createMenu([
+        { label: BAG_TEXTS.open, act: () => open(createBag(desk, leave(openMenu))) },
         { label: TALENT_TEXTS.title, act: () => openTalents(openMenu) },
         { label: MENU_PANEL_TEXTS.save, act: openSaves },
         { label: MENU_PANEL_TEXTS.title_screen, act: goBack },
@@ -105,13 +109,13 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     );
   }
 
-  function openTalents(after: () => void): void {
-    const done = () => {
-      app.save();
-      after();
-    };
-    open(createTalents(() => game, change, done));
-  }
+  const desk: Desk = { game: () => game, change, open };
+  /** Saves by itself when a screen that changes something is closed. */
+  const leave = (after: () => void) => () => {
+    app.save();
+    after();
+  };
+  const openTalents = (after: () => void) => open(createTalents(() => game, change, leave(after)));
 
   /** Free, at every lamp. */
   function askToForget(): void {
@@ -155,9 +159,16 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     app.go(createTitleScene(app, game.pair));
   }
 
-  /** The lamp beside the pair, or undefined. */
-  const lamp = () =>
-    screenAt(ZONES, game.place).objects.find(({ id, x }) => id === 'lamp' && Math.abs(x - world.human.x) < MEET.near);
+  /** What the pair can do where it stands, or undefined. */
+  function here(): Answer | undefined {
+    const near = screenAt(ZONES, game.place).objects.filter(({ x }) => Math.abs(x - world.human.x) < MEET.near);
+    const shop = SHOPS[game.place.zone];
+    if (near.some(({ id }) => id === 'lamp')) return { label: WORLD_TEXTS.rest, act: rest };
+    if (shop && near.some(({ id }) => id === 'shop')) {
+      return { label: SHOP_TEXTS.open, act: () => open(createShop(desk, shop, leave(close))) };
+    }
+    return undefined;
+  }
 
   function rest(): void {
     hands.releaseAll();
@@ -213,7 +224,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         enemies: enemies(),
         dark: Math.max(0, 1 - arrived / WALK.fadeTime),
         closed: Math.min(1, closing / MEET.closeTime),
-        action: lamp() ? WORLD_TEXTS.rest : null,
+        action: here()?.label ?? null,
         busy: panel !== null || resting !== null,
       };
       drawWorld(ctx, world, view, game.pair, app.pictures, clock);
@@ -231,7 +242,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
       if (met || resting !== null) return;
       if (panel) panel.down(point);
       else if (isInside(point, WORLD_BACK_BOX)) openMenu();
-      else if (lamp() && isInside(point, ACTION_BOX)) rest();
+      else if (here() && isInside(point, ACTION_BOX)) here()!.act();
       else hands.press(by, sideOf(point));
     },
     move(point, by) {
@@ -244,7 +255,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
       else if (code === 'ArrowLeft' || code === 'KeyA') hands.press(code, -1);
       else if (code === 'ArrowRight' || code === 'KeyD') hands.press(code, 1);
       else if (code === 'Escape') openMenu();
-      else if (isEnter(code) && lamp()) rest();
+      else if (isEnter(code)) here()?.act();
     },
     keyUp: (code) => hands.release(code),
     blur() {

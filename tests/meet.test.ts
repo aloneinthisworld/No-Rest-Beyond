@@ -9,7 +9,7 @@ import { createWorldAt } from '../src/world/walk';
 import { screenAt } from '../src/world/zones';
 
 const road = { zone: 'zone01', screen: 'road' };
-const onRoad = (beaten: string[] = [], time = 0) => standingEnemies(road, screenAt(ZONES, road), beaten, time);
+const onRoad = (beaten: string[] = [], time = 0) => standingEnemies(road, screenAt(ZONES, road), { beaten, seed: 1 }, time);
 
 describe('enemies in the world', () => {
   it('walk a little around their place, and turn around', () => {

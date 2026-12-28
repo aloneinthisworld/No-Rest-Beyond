@@ -14,6 +14,7 @@ export const COLORS = {
   energy: '#3f74b5',
   empty: '#241d1a',
   open: '#e0b04a',
+  better: '#7fb069',
   viktor: '#5b7391',
   rose: '#b5722f',
   soraya: '#75537f',

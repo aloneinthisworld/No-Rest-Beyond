@@ -3,6 +3,7 @@ import { COLORS, fillBox, text } from '../ui/draw';
 import { button, icon as drawIcon, panel } from '../ui/kit';
 import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
 import type { Box } from '../ui/screen';
+import { drawMoney } from '../ui/money';
 import type { Answer, Panel } from './panel';
 import { isEnter, numberOf } from './scene';
 
@@ -10,8 +11,11 @@ export interface Row {
   name: string;
   /** One short sentence under the name. */
   effect?: string;
-  /** On the right, like a price. */
+  /** On the right, like how many there are. */
   side?: string;
+  sideColor?: string;
+  /** Money on the right instead of the side. */
+  price?: number;
   /** On the right, under the side. */
   note?: string;
   noteColor?: string;
@@ -23,8 +27,8 @@ export interface Row {
 
 export interface ListPlan {
   title: () => string;
-  /** On the right of the title, like the money. */
-  side?: () => string;
+  /** The money of the pair, on the right of the title. */
+  money?: () => number;
   rows: () => Row[];
   /** Said when there are no rows. */
   empty?: string;
@@ -45,7 +49,7 @@ const PAGE_BOXES: Box[] = [
 ];
 
 /** A big list over the whole screen, with pages when it is long. The bag, the shop and the saves are all this. */
-export function createList({ title, side, rows, empty = '', answers }: ListPlan): Panel {
+export function createList({ title, money, rows, empty = '', answers }: ListPlan): Panel {
   let page = 0;
   const pages = () => Math.max(1, Math.ceil(rows().length / ROWS_ON_A_PAGE));
   const turn = (by: number) => (page = Math.min(pages() - 1, Math.max(0, page + by)));
@@ -62,7 +66,7 @@ export function createList({ title, side, rows, empty = '', answers }: ListPlan)
       const right = FRAME.x + FRAME.width - PADDING;
       const many = pages() > 1;
       text(ctx, title(), left, 52, 30, COLORS.open, 'left');
-      if (side) text(ctx, side(), many ? PAGE_BOXES[0].x - 16 : right, 52, 21, COLORS.bone, 'right');
+      if (money) drawMoney(ctx, money(), many ? PAGE_BOXES[0].x - 16 : right, 52, 22);
       if (many) {
         button(ctx, PAGE_BOXES[0], '<', page > 0);
         button(ctx, PAGE_BOXES[1], '>', page < pages() - 1);
@@ -108,6 +112,8 @@ function drawRow(ctx: CanvasRenderingContext2D, row: Row, box: Box, left: number
   const middle = box.y + box.height / 2;
   text(ctx, row.name, x, row.effect ? middle - 12 : middle, 24, color, 'left');
   if (row.effect) text(ctx, row.effect, x, middle + 15, 18, color, 'left');
-  if (row.side) text(ctx, row.side, right, row.note ? middle - 12 : middle, 20, color, 'right');
-  if (row.note) text(ctx, row.note, right, row.side ? middle + 15 : middle, 18, row.noteColor ?? color, 'right');
+  const upper = row.note ? middle - 12 : middle;
+  if (row.price !== undefined) drawMoney(ctx, row.price, right, upper, 20, color);
+  if (row.side) text(ctx, row.side, right, upper, 20, row.sideColor ?? color, 'right');
+  if (row.note) text(ctx, row.note, right, row.side || row.price !== undefined ? middle + 15 : middle, 18, row.noteColor ?? color, 'right');
 }

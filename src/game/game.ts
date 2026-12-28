@@ -1,9 +1,13 @@
 import type { FightSetup } from '../combat/fight';
 import type { Able } from '../combat/power';
 import type { FightState, Side } from '../combat/types';
-import { ENERGY, XP, heroHealth, statsAtLevel } from '../data/balance';
+import { ENERGY, heroHealth } from '../data/balance';
 import type { HeroId } from '../data/balance';
+import { FINDS } from '../data/collections';
+import type { FindId } from '../data/collections';
+import { ENEMIES } from '../data/enemies';
 import type { EnemyId } from '../data/enemies';
+import type { GearId } from '../data/gear';
 import type { Bag } from '../data/items';
 import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
@@ -12,6 +16,8 @@ import type { Learned } from '../data/skills';
 import type { Zone } from '../data/zones';
 import { firstPlace } from '../world/zones';
 import type { Place } from '../world/zones';
+import { powerOf } from './gear';
+import type { Worn } from './gear';
 import { MAX_XP, levelOf } from './levels';
 
 /** How a hero is between two fights. */
@@ -29,12 +35,25 @@ export interface Game {
   skills: Learned;
   /** One bag for everyone. */
   bag: Bag;
+  /** Gear in the bag that nobody wears. */
+  gear: Partial<Record<GearId, number>>;
+  worn: Partial<Record<HeroId, Worn>>;
+  /** All money, in copper. */
+  copper: number;
+  /** How many bones and fish of each kind they have. */
+  finds: Partial<Record<FindId, number>>;
+  /** Every bone that they ever found. It never goes down and is never shown: a late zone needs it. */
+  bonesEver: number;
+  /** Names from data/story-items.ts. */
+  story: string[];
   heroes: Record<HeroId, Condition>;
   place: Place;
   /** Where the human stands on this screen. */
   x: number;
   /** Enemies that stay away for now, by their places. */
   beaten: string[];
+  /** Decides who is golden. It changes whenever the enemies come back. */
+  seed: number;
   /** The last lamp they rested at. Before the first one, they wake where the journey began. */
   lamp: { place: Place; x: number };
 }
@@ -44,30 +63,37 @@ const SIDES: Side[] = ['human', 'animal'];
 /** What is in the bag at the beginning. */
 const FIRST_BAG: Bag = { honeyBread: 2, mintTea: 0 };
 
-export function newGame(zones: Zone[]): Game {
+export function newGame(zones: Zone[], seed = 1): Game {
   const place = firstPlace(zones);
   return rested({
     pair: 'first',
     xp: 0,
     skills: { ...FIRST_SKILLS },
     bag: { ...FIRST_BAG },
+    gear: {},
+    worn: {},
+    copper: 0,
+    finds: {},
+    bonesEver: 0,
+    story: [],
     heroes: {} as Game['heroes'],
     place,
     x: 0,
     beaten: [],
+    seed,
     lamp: { place, x: 0 },
   });
 }
 
 /** What decides how strong the skills of a hero are now. */
-export function ableOf({ xp }: Game, hero: HeroId): Able {
-  const level = levelOf(xp);
-  return { level, stats: statsAtLevel(hero, level), weapon: 0 };
+export function ableOf(game: Game, hero: HeroId): Able {
+  const { stats, weapon } = powerOf(game, hero);
+  return { level: levelOf(game.xp), stats, weapon };
 }
 
 export function fullHealth(game: Game, hero: HeroId): number {
-  const { level, stats } = ableOf(game, hero);
-  return heroHealth(stats.stm, level);
+  const { stats, armor } = powerOf(game, hero);
+  return heroHealth(stats.stm, levelOf(game.xp), armor);
 }
 
 /** Everyone is healthy and full of energy. */
@@ -76,18 +102,26 @@ export function rested(game: Game): Game {
   return { ...game, heroes: Object.fromEntries(HEROES.map((hero) => [hero, full(hero)])) as Game['heroes'] };
 }
 
-/** A fight counts only whole energy. */
-const ready = ({ health, energy }: Condition): Condition => ({ health, energy: Math.floor(energy) });
 
 /** A fight against an enemy in the world, with everything as it is now. */
-export function fightWith({ pair, xp, bag, heroes, skills }: Game, enemy: EnemyId): FightSetup {
-  const { human, animal } = PAIRS[pair];
-  return { human, animal, level: levelOf(xp), bag, skills, enemy, start: { human: ready(heroes[human]), animal: ready(heroes[animal]) } };
+export function fightWith(game: Game, enemy: EnemyId, golden = false): FightSetup {
+  const { xp, bag, heroes, skills } = game;
+  const { human, animal } = PAIRS[game.pair];
+  // A fight counts only whole energy.
+  const ready = (hero: HeroId) => ({
+    health: heroes[hero].health,
+    energy: Math.floor(heroes[hero].energy),
+    ...powerOf(game, hero),
+  });
+  return { human, animal, level: levelOf(xp), bag, skills, enemy, golden, start: { human: ready(human), animal: ready(animal) } };
 }
+
+/** The enemies are back, and other ones may be golden. */
+const allBack = ({ seed }: Game) => ({ beaten: [], seed: seed + 1 });
 
 /** Resting at a lamp: everyone is well again, and so are the enemies. This is where the pair wakes after a lost fight. */
 export function restAt(game: Game, x: number): Game {
-  return { ...rested(game), x, beaten: [], lamp: { place: game.place, x } };
+  return { ...rested(game), x, ...allBack(game), lamp: { place: game.place, x } };
 }
 
 /** Energy comes back while nobody fights. Health does not. */
@@ -103,7 +137,7 @@ export function breathe(game: Game, time: number): Game {
 export function afterFight(game: Game, key: string, fight: FightState): Game {
   if (fight.result === 'lost') {
     const { place, x } = game.lamp;
-    return { ...rested(game), place, x, beaten: [] };
+    return { ...rested(game), place, x, ...allBack(game) };
   }
   const heroes = { ...game.heroes };
   for (const side of SIDES) {
@@ -112,17 +146,23 @@ export function afterFight(game: Game, key: string, fight: FightState): Game {
   }
   const after = { ...game, heroes, bag: fight.bag };
   if (fight.result !== 'won') return after;
-  const won = { ...after, xp: Math.min(MAX_XP, game.xp + rewardOf(fight).xp), beaten: [...game.beaten, key] };
+  const won = { ...collect(after, fight), beaten: [...game.beaten, key] };
   // A new level makes everyone well again.
   return levelOf(won.xp) > levelOf(game.xp) ? rested(won) : won;
 }
 
 /** What a won fight brings. */
-export function rewardOf({ enemy }: FightState): { xp: number } {
-  return { xp: XP.perEnemyLevel * enemy.level };
+function collect(game: Game, { reward, enemy }: FightState): Game {
+  if (!reward) return game;
+  const more = { ...game, xp: Math.min(MAX_XP, game.xp + reward.xp), copper: game.copper + reward.copper };
+  const find = enemy.id && ENEMIES[enemy.id].drop;
+  if (!reward.drop || !find) return more;
+  const bones = FINDS[find].kind === 'bone' ? 1 : 0;
+  const finds = { ...game.finds, [find]: (game.finds[find] ?? 0) + 1 };
+  return { ...more, finds, bonesEver: game.bonesEver + bones };
 }
 
 /** The pair comes to another screen. In a new zone everyone they beat is back. */
 export function goTo(game: Game, place: Place, x: number): Game {
-  return { ...game, place, x, beaten: place.zone === game.place.zone ? game.beaten : [] };
+  return { ...game, place, x, ...(place.zone === game.place.zone ? {} : allBack(game)) };
 }

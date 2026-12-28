@@ -30,7 +30,7 @@ describe('XP from a fight', () => {
   const won = (game: Game) => {
     const fight = createFight(fightWith(game, 'thornBoar'));
     fight.human.health = 12;
-    return afterFight(game, 'a', { ...fight, result: 'won' });
+    return afterFight(game, 'a', { ...fight, result: 'won', reward: { xp: 100, copper: 8, drop: true } });
   };
 
   it('a kill gives 100 times the level of the enemy', () => {

@@ -1,3 +1,4 @@
+import type { FindId } from './collections';
 import { BOSS, enemyDamage, enemyHealth } from './balance';
 import { FIGHT_TEXTS } from './texts';
 import type { Trick } from './tricks';
@@ -23,6 +24,8 @@ export interface EnemyData {
   xp: number;
   copper: number;
   tricks?: Trick[];
+  /** What it leaves behind, for the collection. */
+  drop?: FindId;
 }
 
 /** Change a number here and the enemy changes in the fight, on the screen and in the simulator. */
@@ -37,6 +40,7 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     snorts: true,
     xp: 100,
     copper: 8,
+    drop: 'boarRib',
   },
 };
 
