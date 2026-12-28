@@ -32,9 +32,10 @@ export interface ListPlan {
   answers: () => (Answer & { chosen?: boolean })[];
 }
 
-const FRAME: Box = { x: 34, y: 12, width: GAME_WIDTH - 68, height: 420 };
-const TOP = 88;
-const ROW = 66;
+const FRAME: Box = { x: 34, y: 12, width: GAME_WIDTH - 68, height: 428 };
+const TOP = 84;
+// On a small phone the game is drawn at about 0.7 of its size, so 70 stays above 48 pixels.
+const ROW = 70;
 export const ROWS_ON_A_PAGE = 5;
 const PADDING = 30;
 const ICON = 50;
@@ -50,7 +51,7 @@ export function createList({ title, side, rows, empty = '', answers }: ListPlan)
   const turn = (by: number) => (page = Math.min(pages() - 1, Math.max(0, page + by)));
   const onPage = () => rows().slice(page * ROWS_ON_A_PAGE, (page + 1) * ROWS_ON_A_PAGE);
   const rowBox = (n: number): Box => ({ x: FRAME.x, y: TOP + n * ROW, width: FRAME.width, height: ROW });
-  const answerBox = (n: number, count: number) => buttonBox(5 - count + n);
+  const answerBox = (n: number, count: number): Box => ({ ...buttonBox(5 - count + n), y: 446 });
 
   return {
     draw(ctx) {

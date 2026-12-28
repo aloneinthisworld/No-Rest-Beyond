@@ -49,6 +49,42 @@ export const WORLD_TEXTS = {
   xp: (xp: number, next: number) => `${xp} / ${next} XP`,
 };
 
+export const TALENT_TEXTS = {
+  title: 'Talents',
+  points: (left: number) => (left === 1 ? '1 point to spend' : `${left} points to spend`),
+  learn: 'Learn',
+  now: (words: string) => `Now: ${words}`,
+  next: (words: string) => `Next: ${words}`,
+  notYet: 'Not learned yet.',
+  full: 'This is all of it.',
+  locked: (points: number) => (points === 1 ? '1 more point here' : `${points} more points here`),
+  lockedShort: (points: number) => (points === 1 ? '1 more point' : `${points} more points`),
+  noPoints: 'The next level brings a new point.',
+  forget: 'Change talents',
+  forgetTitle: 'Take back all points?',
+  forgetLines: (pair: string) => [`${pair} forget what they learned,`, 'and you can spend every point again.'],
+  forgetYes: 'Take back',
+};
+
+/** What a skill does, in numbers. */
+export const SKILL_WORDS = {
+  cost: (energy: number) => `Costs ${energy}.`,
+  hit: (amount: number) => `Hits for ${amount}.`,
+  hits: (times: number, amount: number) => `Hits ${times} times for ${amount}.`,
+  bleed: (amount: number, rounds: number) => `Then ${amount} a round, ${rounds} rounds.`,
+  break: (amount: number) => `Hits for ${amount}, or ${2 * amount} when Open.`,
+  open: (share: number) => `Opens. The next hit does ${share}%.`,
+  stop: 'Opens. The enemy loses its turn.',
+  taunt: (share: number) => `Its next hit does ${share}%.`,
+  swap: (share: number) => `The next hit does ${share}%.`,
+  heal: (amount: number) => `Heals both for ${amount}.`,
+  breeze: (amount: number, rounds: number) => `Heals both for ${amount}, ${rounds} rounds.`,
+  shield: (amount: number) => `Stops ${amount} damage.`,
+  again: 'Two turns for Rose.',
+  echo: 'Twice as many hits.',
+  hide: (rounds: number, times: number) => `Waits ${rounds === 1 ? '1 round' : `${rounds} rounds`}. Critical: ${times} times.`,
+};
+
 export const MENU_PANEL_TEXTS = {
   title: 'Rest a moment',
   open: 'Menu',

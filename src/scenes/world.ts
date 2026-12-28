@@ -1,10 +1,12 @@
 import { MEET } from '../data/meet';
-import { FIGHT_TEXTS, MENU_PANEL_TEXTS, SAVE_TEXTS, WORLD_TEXTS } from '../data/texts';
+import { PAIRS } from '../data/pairs';
+import { FIGHT_TEXTS, HERO_NAMES, MENU_PANEL_TEXTS, SAVE_TEXTS, TALENT_TEXTS, WORLD_TEXTS } from '../data/texts';
 import { WALK } from '../data/walk';
 import { ZONES } from '../data/zones';
 import { afterFight, breathe, fightWith, goTo, restAt } from '../game/game';
 import type { Game } from '../game/game';
 import { levelOf } from '../game/levels';
+import { forget } from '../game/talents';
 import { save } from '../save/saves';
 import type { Saved, Slot } from '../save/saves';
 import { ACTION_BOX, WORLD_BACK_BOX } from '../ui/buttons';
@@ -26,6 +28,7 @@ import type { Panel } from './panel';
 import { OWN_SLOTS, createSaveList, describeSave } from './save-list';
 import { isEnter } from './scene';
 import type { App, Scene } from './scene';
+import { createTalents } from './talents';
 import { createTitleScene } from './title';
 
 interface Arrival {
@@ -69,7 +72,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   };
   const goOn = { label: FIGHT_TEXTS.goOn, act: close };
   if (wakes) panel = createMessage(WORLD_TEXTS.wakes, WORLD_TEXTS.wakesLines, [goOn]);
-  else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = createLevelUp(before, game, [goOn]);
+  else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = createLevelUp(before, game, [{ label: TALENT_TEXTS.title, act: () => openTalents(close) }, goOn]);
 
   const enemies = () => standingEnemies(game.place, screenAt(ZONES, game.place), game.beaten, clock);
   const change = (next: Game) => (app.game = game = next);
@@ -94,9 +97,34 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   function openMenu(): void {
     open(
       createMenu([
+        { label: TALENT_TEXTS.title, act: () => openTalents(openMenu) },
         { label: MENU_PANEL_TEXTS.save, act: openSaves },
         { label: MENU_PANEL_TEXTS.title_screen, act: goBack },
         { label: MENU_PANEL_TEXTS.close, act: close },
+      ]),
+    );
+  }
+
+  function openTalents(after: () => void): void {
+    const done = () => {
+      app.save();
+      after();
+    };
+    open(createTalents(() => game, change, done));
+  }
+
+  /** Free, at every lamp. */
+  function askToForget(): void {
+    const { human, animal } = PAIRS[game.pair];
+    const names = `${HERO_NAMES[human]} and ${HERO_NAMES[animal]}`;
+    const yes = () => {
+      change(forget(game, game.pair));
+      openTalents(close);
+    };
+    open(
+      createMessage(TALENT_TEXTS.forgetTitle, TALENT_TEXTS.forgetLines(names), [
+        { label: TALENT_TEXTS.forgetYes, act: yes },
+        { label: SAVE_TEXTS.replaceNo, act: close },
       ]),
     );
   }
@@ -148,7 +176,10 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         change(restAt(game, world.human.x));
         app.save();
         calm = 0;
-        panel = createMessage(WORLD_TEXTS.rested, WORLD_TEXTS.restedLines, [goOn]);
+        panel = createMessage(WORLD_TEXTS.rested, WORLD_TEXTS.restedLines, [
+          goOn,
+          { label: TALENT_TEXTS.forget, act: askToForget },
+        ]);
       }
       if (resting >= 2 * MEET.restTime) resting = null;
     }

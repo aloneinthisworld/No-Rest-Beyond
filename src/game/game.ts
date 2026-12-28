@@ -1,4 +1,5 @@
 import type { FightSetup } from '../combat/fight';
+import type { Able } from '../combat/power';
 import type { FightState, Side } from '../combat/types';
 import { ENERGY, XP, heroHealth, statsAtLevel } from '../data/balance';
 import type { HeroId } from '../data/balance';
@@ -6,6 +7,8 @@ import type { EnemyId } from '../data/enemies';
 import type { Bag } from '../data/items';
 import { PAIRS } from '../data/pairs';
 import type { PairId } from '../data/pairs';
+import { FIRST_SKILLS } from '../data/talents';
+import type { Learned } from '../data/skills';
 import type { Zone } from '../data/zones';
 import { firstPlace } from '../world/zones';
 import type { Place } from '../world/zones';
@@ -22,6 +25,8 @@ export interface Game {
   pair: PairId;
   /** Shared by all four heroes. The level comes from it. */
   xp: number;
+  /** What all four heroes have learned. */
+  skills: Learned;
   /** One bag for everyone. */
   bag: Bag;
   heroes: Record<HeroId, Condition>;
@@ -44,6 +49,7 @@ export function newGame(zones: Zone[]): Game {
   return rested({
     pair: 'first',
     xp: 0,
+    skills: { ...FIRST_SKILLS },
     bag: { ...FIRST_BAG },
     heroes: {} as Game['heroes'],
     place,
@@ -53,9 +59,15 @@ export function newGame(zones: Zone[]): Game {
   });
 }
 
-export function fullHealth({ xp }: Game, hero: HeroId): number {
+/** What decides how strong the skills of a hero are now. */
+export function ableOf({ xp }: Game, hero: HeroId): Able {
   const level = levelOf(xp);
-  return heroHealth(statsAtLevel(hero, level).stm, level);
+  return { level, stats: statsAtLevel(hero, level), weapon: 0 };
+}
+
+export function fullHealth(game: Game, hero: HeroId): number {
+  const { level, stats } = ableOf(game, hero);
+  return heroHealth(stats.stm, level);
 }
 
 /** Everyone is healthy and full of energy. */
@@ -68,9 +80,9 @@ export function rested(game: Game): Game {
 const ready = ({ health, energy }: Condition): Condition => ({ health, energy: Math.floor(energy) });
 
 /** A fight against an enemy in the world, with everything as it is now. */
-export function fightWith({ pair, xp, bag, heroes }: Game, enemy: EnemyId): FightSetup {
+export function fightWith({ pair, xp, bag, heroes, skills }: Game, enemy: EnemyId): FightSetup {
   const { human, animal } = PAIRS[pair];
-  return { human, animal, level: levelOf(xp), bag, enemy, start: { human: ready(heroes[human]), animal: ready(heroes[animal]) } };
+  return { human, animal, level: levelOf(xp), bag, skills, enemy, start: { human: ready(heroes[human]), animal: ready(heroes[animal]) } };
 }
 
 /** Resting at a lamp: everyone is well again, and so are the enemies. This is where the pair wakes after a lost fight. */
