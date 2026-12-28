@@ -43,6 +43,8 @@ describe('the check of the zones', () => {
     ['an unknown enemy', zone(screen('a', { enemies: [{ id: 'thornBore' as 'thornBoar', x: 500 }] })), 'Zone test, screen a: there is no enemy called thornBore.'],
     ['somebody outside', zone(screen('a', { objects: [{ id: 'lamp', x: 1300 }] })), 'Zone test, screen a: lamp stands at 1300, but the screen goes from 0 to 1200.'],
     ['a place that is not a number', zone(screen('a', { people: [{ id: 'elder', x: NaN }] })), 'Zone test, screen a: elder stands at NaN, but the screen goes from 0 to 1200.'],
+    ['an enemy beside a lamp', zone(screen('a', { width: 2000, objects: [{ id: 'lamp', x: 900 }], enemies: [{ id: 'thornBoar', x: 1000 }] })), 'Zone test, screen a: thornBoar at 1000 stands too close to the lamp. It must be more than 175 away from 900.'],
+    ['an enemy at the entrance', zone(screen('a', { enemies: [{ id: 'thornBoar', x: 400 }] })), 'Zone test, screen a: thornBoar at 400 stands too close to the left entrance. It must be more than 175 away from 285.'],
     ['a narrow screen', zone(screen('a', { width: 700 })), 'Zone test, screen a: the width is 700. It must be at least 960.'],
     ['a bad picture name', zone(screen('a', { background: 'Meadow.jpg' })), 'Zone test, screen a: the background Meadow.jpg must be called like bg_zone01_a.'],
     ['a bad music name', zone(screen('a', { music: 'song' })), 'Zone test, screen a: the music song must be called like music_zone01_01.'],

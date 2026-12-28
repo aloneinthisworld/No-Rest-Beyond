@@ -59,7 +59,7 @@ export const ZONES: Zone[] = [
         id: 'meadow',
         background: 'bg_zone01_a',
         width: 1600,
-        enemies: [{ id: 'thornBoar', x: 1150 }],
+        enemies: [{ id: 'thornBoar', x: 1110 }],
         people: [{ id: 'traveler', x: 330 }],
         objects: [
           { id: 'lamp', x: 520 },

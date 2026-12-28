@@ -1,4 +1,5 @@
 import { ENEMIES } from '../data/enemies';
+import { MEET } from '../data/meet';
 import { WALK } from '../data/walk';
 import type { Exit, Placed, Screen, Zone } from '../data/zones';
 import { VIEW } from './walk';
@@ -77,6 +78,18 @@ function checkScreen(zones: Zone[], zone: Zone, screen: Screen): string[] {
   }
   for (const { id, x } of [...enemies, ...people, ...objects] as Placed[]) {
     if (!(x >= 0 && x <= width)) mistakes.push(`${id} stands at ${x}, but the screen goes from 0 to ${width}.`);
+  }
+  // Whoever wakes at a lamp or comes in must be able to take a breath.
+  const near = MEET.touch + MEET.wander;
+  const calm = [
+    ...objects.filter(({ id }) => id === 'lamp').map(({ x }) => ({ x, name: 'the lamp' })),
+    { x: WALK.edge + WALK.behind, name: 'the left entrance' },
+    ...(exits.right ? [{ x: width - WALK.edge - WALK.behind, name: 'the right entrance' }] : []),
+  ];
+  for (const { id, x } of enemies) {
+    for (const place of calm) {
+      if (Math.abs(x - place.x) <= near) mistakes.push(`${id} at ${x} stands too close to ${place.name}. It must be more than ${near} away from ${place.x}.`);
+    }
   }
   for (const side of ['left', 'right'] as const) {
     const exit = exits[side];
