@@ -79,7 +79,7 @@ Read "Name changes" and "Plan changes" in that folder too: they are newer than t
 ## Take out before release
 Only for testing. They must not be in the final game:
 - The 1x / 2x speed button in a fight (SPEED_BOX, the setting "fast", key 6).
-- The Boss fight button on the title, and the button there that changes the pair.
+- The Test room button on the title and src/scenes/test-room.ts (TEST_ROOM_BOX, TEST_TEXTS). It holds the test boss, the pairs and every screen.
 - The test page of the moves (moves.html, src/moves-page.ts, its line in vite.config.ts).
 - The depth test page (depth.html, src/depth-page.ts, src/ui/depth.ts, src/data/depth.ts, tests/depth.test.ts).
 

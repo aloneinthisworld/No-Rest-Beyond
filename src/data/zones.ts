@@ -18,7 +18,8 @@ export interface Screen {
   background: string;
   /** In game pixels. At least 960, which is what the player sees at once. */
   width: number;
-  enemies: (Placed & { id: EnemyId })[];
+  /** Before and after are names of talks around the fight, for a boss. */
+  enemies: (Placed & { id: EnemyId; before?: string; after?: string })[];
   /** Their picture is called person_id_idle.png. */
   people: Placed[];
   /** Their picture is called object_id_idle.png. */

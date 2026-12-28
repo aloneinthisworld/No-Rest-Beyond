@@ -9,6 +9,7 @@ import { createPictures, loadPicture } from './ui/pictures';
 import { toGame } from './ui/screen';
 import type { Point } from './ui/screen';
 import { openStage } from './ui/stage';
+import { drawPause } from './ui/pause';
 import { drawMistakes } from './ui/title';
 import { checkZones } from './world/zones';
 
@@ -22,6 +23,8 @@ let pressedAt = 0;
 let letGoLater = 0;
 let nextFrame = 0;
 let lastFrame = 0;
+/** The player looked at something else, and has not come back with a touch or a key yet. */
+let paused = false;
 
 /** What is wrong with the zones. Then the game does not start and says so. */
 const mistakes = checkZones(ZONES);
@@ -64,8 +67,9 @@ function draw(): void {
   const now = performance.now();
   const time = Math.min(now - lastFrame, LONGEST);
   lastFrame = now;
-  scene.draw(ctx, time);
-  if (scene.moving) nextFrame = requestAnimationFrame(draw);
+  scene.draw(ctx, paused ? 0 : time);
+  if (paused) drawPause(ctx);
+  else if (scene.moving) nextFrame = requestAnimationFrame(draw);
 }
 
 /** Shows the button under this place as pressed, before anything else happens. */
@@ -92,6 +96,7 @@ window.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || mistakes.length > 0) return;
   draw(); // Brings the picture up to now, before something changes.
   pressAt(placeOf(event));
+  if (goOn()) return;
   scene.down(placeOf(event), handOf(event));
   draw();
 });
@@ -106,14 +111,31 @@ window.addEventListener('keydown', (event) => {
   if (event.repeat || mistakes.length > 0) return;
   if (isEnter(event.code)) event.preventDefault();
   draw();
+  if (goOn()) return;
   scene.key(event.code);
   draw();
 });
 window.addEventListener('keyup', (event) => scene.keyUp?.(event.code));
-window.addEventListener('blur', () => scene.blur?.());
+/** A phone call must not cost anybody a fight. */
+function pause(): void {
+  scene.blur?.();
+  paused = scene.pauses ?? false;
+  draw();
+}
+
+/** The first touch or key after a pause only brings the game back. */
+function goOn(): boolean {
+  if (!paused) return false;
+  paused = false;
+  lastFrame = performance.now();
+  draw();
+  return true;
+}
+
+window.addEventListener('blur', pause);
 // Phones often close a page without a word. Hidden is the last moment that is certain.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') scene.blur?.();
+  if (document.visibilityState === 'hidden') pause();
 });
 window.addEventListener('pagehide', () => scene.blur?.());
 // A long press must not open the menu of the browser while somebody walks.

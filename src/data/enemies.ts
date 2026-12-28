@@ -24,6 +24,7 @@ export interface EnemyData {
   xp: number;
   copper: number;
   tricks?: Trick[];
+  boss?: boolean;
   /** What it leaves behind, for the collection. */
   drop?: FindId;
 }

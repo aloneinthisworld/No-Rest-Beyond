@@ -33,12 +33,10 @@ export const PANEL_BOXES: Box[] = [
   { x: 490, y: 436, width: 240, height: HEIGHT },
   { x: 230, y: 436, width: 240, height: HEIGHT },
 ];
-/** On the title screen, at the bottom. These are only for testing, until the settings page exists. */
-const small = (n: number): Box => ({ x: GAP + n * 236, y: TOP, width: 224, height: HEIGHT });
-export const START_BOX = small(0);
-export const START_BOSS_BOX = small(1);
-export const PAIR_BOX = small(2);
-export const SETTINGS_BOX = small(3);
+/** On the title screen, at the bottom. */
+export const SETTINGS_BOX: Box = { x: 732, y: TOP, width: 214, height: HEIGHT };
+/** Only for testing: take it out before release. */
+export const TEST_ROOM_BOX: Box = { x: GAP, y: TOP, width: 214, height: HEIGHT };
 /** During a fight, in the top right corner. Only for testing: take it out before release. */
 export const SPEED_BOX: Box = { x: 816, y: 14, width: 130, height: HEIGHT };
 

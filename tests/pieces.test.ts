@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AGAIN_BOX, BIG_BOXES, PAIR_BOX, SPEED_BOX, WORLD_BACK_BOX, buttonBox } from '../src/ui/buttons';
+import { AGAIN_BOX, BIG_BOXES, SETTINGS_BOX, SPEED_BOX, WORLD_BACK_BOX, buttonBox } from '../src/ui/buttons';
 import { BUTTON, PANEL, buttonPieces, panelCorner, tiles } from '../src/ui/pieces';
 
-const BOXES = [buttonBox(0), SPEED_BOX, WORLD_BACK_BOX, AGAIN_BOX, PAIR_BOX, BIG_BOXES[0]];
+const BOXES = [buttonBox(0), SPEED_BOX, WORLD_BACK_BOX, AGAIN_BOX, SETTINGS_BOX, BIG_BOXES[0]];
 
 describe('a painted button of any width', () => {
   it.each(BOXES.map((box) => [box.width, box.height]))('%i x %i is covered from end to end, and nothing sticks out', (width, height) => {

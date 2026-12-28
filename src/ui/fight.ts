@@ -1,10 +1,13 @@
 import { maxEnergy } from '../combat/step';
 import type { Actor, FightState, Hero, Side } from '../combat/types';
 import { ENERGY } from '../data/balance';
+import { FINDS } from '../data/collections';
+import { ENEMIES } from '../data/enemies';
 import { FEEL } from '../data/feel';
 import { ENEMY_BODY, ENEMY_PICTURE_HEIGHT, heroSize, keepShape } from '../data/sizes';
 import type { Size } from '../data/sizes';
 import { FIGHT_TEXTS, HERO_NAMES } from '../data/texts';
+import { BOSS_WORDS_LOWER, drawBossBar } from './boss';
 import { STILL, breathAt } from './breath';
 import type { Breath } from './breath';
 import { AFTER_BOXES, AGAIN_BOX, BUTTONS, SPEED_BOX, buttonBox } from './buttons';
@@ -85,18 +88,21 @@ export function drawFight(
   drawEnergy(ctx, state, show);
   // The second line is the enemy's answer, so it waits until that has landed.
   // After a lost fight the lines say what brought the pair down.
-  const visible = isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : lines;
-  visible.flatMap((line) => split(line)).forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + index * 28, 21));
+  const { boss } = state.enemy;
+  const lower = boss ? BOSS_WORDS_LOWER : 0;
+  if (boss) drawBossBar(ctx, state);
+  const visible = isWaiting(show) ? lines.slice(0, 1) : state.result === 'lost' ? describeLoss(state) : [...lines, ...foundLine(state)];
+  visible.flatMap((line) => split(line)).forEach((line, index) => text(ctx, line, GAME_WIDTH / 2, 60 + lower + index * 28, 21));
 
   if (state.result === 'fighting') {
-    text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28, 24, COLORS.open);
+    text(ctx, FIGHT_TEXTS.turn(HERO_NAMES[state[state.turn].id]), GAME_WIDTH / 2, 28 + lower, 24, COLORS.open);
     drawButtons(ctx, state);
     drawNumbers(ctx, show);
     if (menu) drawMenu(ctx, menu);
   } else {
     text(ctx, FIGHT_TEXTS[state.result], middleOf(AGAIN_BOX), 138, 56, COLORS.open);
     const reward = rewardLine(state);
-    if (reward) text(ctx, reward, middleOf(AGAIN_BOX), 184, 24, COLORS.open);
+    if (reward) text(ctx, reward, middleOf(AGAIN_BOX), 184, 20, COLORS.open);
     after.forEach((label, n) => button(ctx, AFTER_BOXES[n], label, true));
     drawNumbers(ctx, show);
   }
@@ -109,6 +115,12 @@ function isSnorting({ result, enemy }: FightState): boolean {
 /** What the pair gets, or null. Only a win gives something. */
 export function rewardLine({ reward }: FightState): string | null {
   return reward && FIGHT_TEXTS.reward(reward.xp, reward.copper);
+}
+
+/** The bone or fish that the enemy left. */
+function foundLine({ reward, enemy }: FightState): string[] {
+  const find = reward?.drop && enemy.id && ENEMIES[enemy.id].drop;
+  return find ? [FIGHT_TEXTS.found(FINDS[find].name)] : [];
 }
 
 /** One bar for each hero. In a boss fight they slide together and become one. */
@@ -145,6 +157,8 @@ function pushed(body: Box, push: number): Box {
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FightState): void {
   BUTTONS.forEach(({ id, label }, index) => {
+    // There is nowhere to run from a boss.
+    if (id === 'flee' && state.enemy.boss) return;
     button(ctx, buttonBox(index), label, isButtonUsable(state, id));
   });
 }
@@ -187,7 +201,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, state: FightState, show: Show,
     outline(ctx, body);
     text(ctx, FIGHT_TEXTS.open, middleOf(body), body.y + body.height / 2, 34, enemy.golden && !picture ? COLORS.night : COLORS.open);
   }
-  drawName(ctx, place, enemy.name, enemy.health, enemy.maxHealth);
+  if (!enemy.boss) drawName(ctx, place, enemy.name, enemy.health, enemy.maxHealth);
   drawSigns(ctx, healthBox(place), signsOf(state, 'enemy'));
 }
 

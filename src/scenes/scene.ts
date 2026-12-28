@@ -7,6 +7,8 @@ import type { Point } from '../ui/screen';
 export interface Scene {
   /** True while the picture changes by itself. Otherwise it is drawn again only after a touch or a key. */
   moving: boolean;
+  /** True when it must wait while the player looks at something else. */
+  pauses?: boolean;
   /** Draws once. Time is how long ago the last drawing was, in milliseconds, and never more than 100. */
   draw(ctx: CanvasRenderingContext2D, time: number): void;
   /** A finger or the mouse goes down. By says which one, because walking needs more than one. */

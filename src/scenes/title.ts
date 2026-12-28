@@ -1,46 +1,26 @@
-import { BOSS_TEST } from '../data/balance';
-import { PAIRS } from '../data/pairs';
-import type { PairId } from '../data/pairs';
 import { CODE_TEXTS, SAVE_TEXTS, TITLE_TEXTS } from '../data/texts';
 import { ZONES } from '../data/zones';
 import { newGame } from '../game/game';
 import { fromCode, toCode } from '../save/code';
 import { SLOTS, load } from '../save/saves';
 import type { Saved } from '../save/saves';
-import { BIG_BOXES, PAIR_BOX, SETTINGS_BOX, START_BOSS_BOX, START_BOX } from '../ui/buttons';
+import { BIG_BOXES, SETTINGS_BOX, TEST_ROOM_BOX } from '../ui/buttons';
 import { openCodeBox } from '../ui/code-box';
 import { isInside } from '../ui/screen';
 import { drawTitle } from '../ui/title';
-import { createFightScene } from './fight';
 import { createMessage } from './message';
 import type { Panel } from './panel';
 import { createSettings } from './settings';
 import { createSaveList, describeSave } from './save-list';
 import { isEnter, numberOf } from './scene';
 import type { App, Scene } from './scene';
+import { createTestRoom } from './test-room';
 import { createWorldScene } from './world';
 
-const TEST_BOSS_LEVEL = 4;
-
-export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
+export function createTitleScene(app: App): Scene {
   let panel: Panel | null = null;
+  let time = 0;
   const close = () => (panel = null);
-
-  /** The test fights. They have nothing to do with the journey. */
-  const fight = (boss: boolean): Scene =>
-    createFightScene(app, {
-      setup: boss
-        ? {
-            ...PAIRS[pair],
-            level: TEST_BOSS_LEVEL - BOSS_TEST.levelsBelow,
-            enemyLevel: TEST_BOSS_LEVEL,
-            boss,
-            bag: BOSS_TEST.bag,
-          }
-        : { ...PAIRS[pair], level: 1, enemy: 'thornBoar', bag: { honeyBread: 2, mintTea: 0 } },
-      again: () => fight(boss),
-      done: () => createTitleScene(app, pair),
-    });
 
   function play({ game, older }: Saved): void {
     const start = () => {
@@ -90,6 +70,7 @@ export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
     openCodeBox({ use });
   }
 
+  /** What stood here when the title opened. */
   const saved = load('auto', ZONES);
   const big = saved
     ? [
@@ -103,16 +84,15 @@ export function createTitleScene(app: App, pair: PairId = 'first'): Scene {
       ];
   const choices = [
     ...big.map(({ act }, n) => ({ box: BIG_BOXES[n], act })),
-    { box: START_BOX, act: () => app.go(fight(false)) },
-    { box: START_BOSS_BOX, act: () => app.go(fight(true)) },
-    { box: PAIR_BOX, act: () => (pair = pair === 'first' ? 'second' : 'first') },
     { box: SETTINGS_BOX, act: () => (panel = createSettings(app, close)) },
+    { box: TEST_ROOM_BOX, act: () => (panel = createTestRoom(app, () => createTitleScene(app), close)) },
   ];
   return {
-    moving: false,
-    draw(ctx) {
-      drawTitle(ctx, big.map(({ label }) => label), pair);
-      panel?.draw(ctx, 0);
+    moving: true,
+    draw(ctx, passed) {
+      time += passed;
+      drawTitle(ctx, big.map(({ label }) => label), time, app.pictures);
+      panel?.draw(ctx, passed);
     },
     down: (point) => (panel ? panel.down(point) : choices.find(({ box }) => isInside(point, box))?.act()),
     key: (code) => (panel ? panel.key(code) : choices[isEnter(code) ? 0 : numberOf(code) - 1]?.act()),

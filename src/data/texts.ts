@@ -144,6 +144,19 @@ export const CODE_TEXTS = {
   play: 'Play it',
 };
 
+export const PAUSE_TEXTS = { title: 'The road waits.', goOn: 'Continue' };
+
+/** Only for testing. Take it out before release. */
+export const TEST_TEXTS = {
+  title: 'Test room',
+  names: { pair: 'Pair', level: 'Level', tier: 'Gear', enemy: 'Enemy', enemyLevel: 'Level of enemy or boss', skills: 'Skills', place: 'Place' },
+  tier: (level: number) => (level === 0 ? 'None' : `Level ${level}`),
+  enemies: { plain: 'Enemy', boss: 'Boss' },
+  skills: ['The first seven', 'All at rank 1', 'All at rank 2', 'All at rank 3'],
+  fight: 'Fight',
+  walk: 'Walk there',
+};
+
 export const TALK_TEXTS = { more: '>', talk: 'Talk' };
 
 export const QUEST_TEXTS = {
@@ -288,6 +301,7 @@ export const FIGHT_TEXTS = {
   won: 'You won',
   lost: 'You lost',
   fled: 'You got away',
+  found: (name: string) => `They find: ${name}.`,
   golden: (enemy: string) => `Golden ${enemy}`,
   boss: 'Boss',
   start: 'Fight',

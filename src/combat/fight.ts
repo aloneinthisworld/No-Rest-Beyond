@@ -46,7 +46,7 @@ function createHero(id: HeroId, { level, skills = TEST_SKILLS }: FightSetup, sta
     id,
     level,
     stats,
-    health: start?.health ?? health,
+    health: Math.min(health, start?.health ?? health),
     maxHealth: health,
     energy: start?.energy ?? ENERGY.max,
     weapon: start?.weapon ?? 0,
@@ -65,8 +65,8 @@ export function createFight(setup: FightSetup): FightState {
   const human = createHero(setup.human, setup, setup.start?.human);
   const animal = createHero(setup.animal, setup, setup.start?.animal);
   const id = 'enemy' in setup ? setup.enemy : null;
-  const boss = 'enemyLevel' in setup && (setup.boss ?? false);
-  const data: EnemyData | PlainEnemy = 'enemy' in setup ? ENEMIES[setup.enemy] : plainEnemy(setup.enemyLevel, boss);
+  const data: EnemyData | PlainEnemy = 'enemy' in setup ? ENEMIES[setup.enemy] : plainEnemy(setup.enemyLevel, setup.boss ?? false);
+  const boss = data.boss ?? ('enemyLevel' in setup && (setup.boss ?? false));
   const { level, bigAttack, snorts, tricks = [] } = data;
   const golden = setup.golden ?? false;
   const health = data.health * (golden ? GOLDEN.healthTimes : 1);

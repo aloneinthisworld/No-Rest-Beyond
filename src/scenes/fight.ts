@@ -8,6 +8,7 @@ import type { SkillId } from '../data/skills';
 import { FIGHT_TEXTS, HERO_NAMES, REFUSALS } from '../data/texts';
 import { AFTER_BOXES, BUTTONS, SPEED_BOX, buttonAt, buttonBox, choiceFor } from '../ui/buttons';
 import type { ButtonId } from '../ui/buttons';
+import { ENTRANCE, drawEntrance } from '../ui/boss';
 import { describe } from '../ui/describe';
 import { drawFight, findSign } from '../ui/fight';
 import { signWords } from '../ui/signs';
@@ -42,6 +43,8 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
   /** The heroes breathe with this. It stands still while a hit freezes the picture. */
   let breathing = 0;
   let animalMood = USUAL;
+  /** The time left in which the name of a boss is shown. */
+  let entrance = fight.enemy.boss ? ENTRANCE : 0;
 
   const goOn = () => app.go(done(fight));
   const after = again
@@ -99,15 +102,20 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
 
   return {
     moving: true,
+    pauses: true,
     draw(ctx, time) {
-      show = isPlaying(show) ? tick(show, time * (app.settings.fast ? FEEL.fastTimes : 1)) : show;
+      if (entrance > 0) entrance = Math.max(0, entrance - time);
+      else show = isPlaying(show) ? tick(show, time * (app.settings.fast ? FEEL.fastTimes : 1)) : show;
       if (show.frozen === 0) breathing += time;
       animalMood = nextMood(animalMood, shownState(show, fight).animal, time);
       const labels = after.map(({ label }) => label);
       drawFight(ctx, fight, lines, list(), show, app.settings, app.pictures, breathing, animalMood, labels);
+      if (entrance > 0) drawEntrance(ctx, fight.enemy.name, entrance);
     },
     down(point) {
-      if (menu) {
+      if (entrance > 0) {
+        entrance = 0;
+      } else if (menu) {
         const row = rowAt(point, list()!.length);
         if (row === null) menu = asking = null;
         else pressRow(row);
@@ -125,7 +133,9 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
     },
     key(code) {
       const number = numberOf(code);
-      if (menu) {
+      if (entrance > 0) {
+        entrance = 0;
+      } else if (menu) {
         if (code === 'Escape') back();
         else if (number > 0) pressRow(number - 1);
       } else if (number === 6) {

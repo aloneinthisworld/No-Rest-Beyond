@@ -63,10 +63,12 @@ interface Arrival {
   before?: Game;
   /** They lost, and wake at the lamp. */
   wakes?: boolean;
+  /** The talk after a won fight. */
+  says?: string;
 }
 
 /** Walking through the world. The game says where the pair is and who is left. */
-export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes }: Arrival = {}): Scene {
+export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = null, before, wakes, says }: Arrival = {}): Scene {
   const widthOf = () => screenAt(ZONES, game.place).width;
   let world = game.x === 0 ? createWorld(widthOf()) : createWorldAt(widthOf(), game.x, facing);
   /** The fingers and keys that walk. */
@@ -97,12 +99,34 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   const goOn = { label: FIGHT_TEXTS.goOn, act: close };
   const levelUp = (from: Game) => createLevelUp(from, game, [{ label: TALENT_TEXTS.title, act: () => openTalents(close) }, goOn]);
   if (wakes) panel = createMessage(WORLD_TEXTS.wakes, WORLD_TEXTS.wakesLines, [goOn]);
-  else if (before && levelOf(game.xp) > levelOf(before.xp)) panel = levelUp(before);
+
+  else {
+    const celebrate = () => (before && levelOf(game.xp) > levelOf(before.xp) ? open(levelUp(before)) : close());
+    if (says) say(says, celebrate);
+    else celebrate();
+  }
 
   const enemies = () => standingEnemies(game.place, screenAt(ZONES, game.place), game, clock);
   const change = (next: Game) => (app.game = game = next);
 
-  function startFight({ key, id, golden }: Standing): void {
+  /** Some enemies have something to say first. */
+  function meetEnemy(enemy: Standing): void {
+    const { before } = placedAt(enemy);
+    if (before && !game.flags.includes(before)) {
+      met = null;
+      closing = 0;
+      say(before, () => startFight(enemy));
+      // Said once. After a lost fight nobody wants to hear it again.
+      change({ ...game, flags: [...game.flags, before] });
+    } else {
+      startFight(enemy);
+    }
+  }
+  const placedAt = ({ key }: Standing) => screenAt(ZONES, game.place).enemies[Number(key.split('/')[2])];
+
+  function startFight(enemy: Standing): void {
+    const { key, id, golden } = enemy;
+    const { after } = placedAt(enemy);
     change({ ...game, x: world.human.x });
     const { facing: looks } = world.human;
     app.go(
@@ -113,7 +137,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
           change(afterFight(game, key, fight));
           app.save();
           if (fight.result === 'lost') return createWorldScene(app, game, { wakes: true });
-          return createWorldScene(app, game, { facing: looks, fledFrom: fight.result === 'won' ? null : key, before });
+          return createWorldScene(app, game, { facing: looks, fledFrom: fight.result === 'won' ? null : key, before, says: fight.result === 'won' ? after : undefined });
         },
       }),
     );
@@ -180,7 +204,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
 
   function goBack(): void {
     keep();
-    app.go(createTitleScene(app, game.pair));
+    app.go(createTitleScene(app));
   }
 
   /** What the pair can do where it stands, or undefined. */
@@ -278,6 +302,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   const sideOf = ({ x }: Point) => (x < GAME_WIDTH / 2 ? -1 : 1);
   return {
     moving: true,
+    pauses: true,
     draw(ctx, time) {
       live(time);
       const view = {
@@ -298,7 +323,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         ctx.restore();
       }
       panel?.draw(ctx, time);
-      if (met && closing >= MEET.closeTime) startFight(met);
+      if (met && closing >= MEET.closeTime) meetEnemy(met);
     },
     down(point, by) {
       if (met || resting !== null) return;
