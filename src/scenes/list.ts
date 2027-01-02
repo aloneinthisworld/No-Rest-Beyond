@@ -1,7 +1,7 @@
 import { buttonBox } from '../ui/buttons';
-import { COLORS, fillBox, text } from '../ui/draw';
-import { button, icon as drawIcon, panel } from '../ui/kit';
-import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
+import { COLORS, text } from '../ui/draw';
+import { backdrop, button, header, icon as drawIcon, panel, slot } from '../ui/kit';
+import { GAME_WIDTH, isInside } from '../ui/screen';
 import type { Box } from '../ui/screen';
 import { drawMoney } from '../ui/money';
 import type { Answer, Panel } from './panel';
@@ -60,8 +60,9 @@ export function createList({ title, money, rows, empty = '', answers }: ListPlan
   return {
     draw(ctx) {
       turn(0); // The list may be shorter than before.
-      fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+      backdrop(ctx);
       panel(ctx, FRAME);
+      header(ctx, { x: FRAME.x + 8, y: FRAME.y + 8, width: FRAME.width - 16, height: TOP - FRAME.y - 11 });
       const left = FRAME.x + PADDING;
       const right = FRAME.x + FRAME.width - PADDING;
       const many = pages() > 1;
@@ -102,7 +103,7 @@ export function createList({ title, money, rows, empty = '', answers }: ListPlan
 function drawRow(ctx: CanvasRenderingContext2D, row: Row, box: Box, left: number, right: number): void {
   const color = row.dim ? COLORS.dim : COLORS.bone;
   const x = row.icon ? left + ICON + 14 : left;
-  fillBox(ctx, { x: left, y: box.y, width: right - left, height: 1 }, COLORS.edge);
+  slot(ctx, { x: left - 12, y: box.y + 3, width: right - left + 24, height: box.height - 6 });
   if (row.icon) {
     ctx.save();
     if (row.dim) ctx.globalAlpha = 0.45;

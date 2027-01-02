@@ -1,5 +1,5 @@
 import type { Settings } from '../save/settings';
-import { FONT } from './draw';
+import { FONT, outline } from './draw';
 
 /** Letters that appear in one second. */
 const LETTERS = [28, 48, 90];
@@ -24,10 +24,11 @@ export function wrap(words: string, most: number): string[] {
 
 /** Italic letters for what an animal really says. Gives back how wide they are. */
 export function italic(ctx: CanvasRenderingContext2D, words: string, x: number, y: number, size: number, color: string): number {
-  ctx.fillStyle = color;
   ctx.font = `italic ${size}px ${FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
+  outline(ctx, words, x, y, size);
+  ctx.fillStyle = color;
   ctx.fillText(words, x, y);
   return ctx.measureText(words).width;
 }

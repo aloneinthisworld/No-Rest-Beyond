@@ -46,7 +46,8 @@ describe('the picture in the fight', () => {
   function shown(mood: Mood, has: string[]): unknown {
     const images: unknown[] = [];
     const pen = new Proxy({} as Record<string, unknown>, {
-      get: (_, name) => (image: unknown) => name === 'drawImage' && images.push(image),
+      // A part of a picture is the round face above the fight.
+      get: (_, name) => (image: unknown, ...place: unknown[]) => name === 'drawImage' && place.length === 4 && images.push(image),
       set: () => true,
     });
     drawFight(

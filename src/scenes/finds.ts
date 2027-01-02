@@ -4,9 +4,9 @@ import { BAG_TEXTS, FIGHT_TEXTS } from '../data/texts';
 import type { Game } from '../game/game';
 import { luckOf } from '../game/luck';
 import { buttonBox } from '../ui/buttons';
-import { COLORS, fillBox, text } from '../ui/draw';
-import { button, panel } from '../ui/kit';
-import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
+import { COLORS, text } from '../ui/draw';
+import { backdrop, button, panel } from '../ui/kit';
+import { isInside } from '../ui/screen';
 import type { Panel } from './panel';
 
 const BACK_BOX = { ...buttonBox(4), y: 446 };
@@ -24,7 +24,7 @@ export function createFinds({ finds }: Game, close: () => void): Panel {
   const [bones, fish] = [amount('bone'), amount('fish')];
   return {
     draw(ctx) {
-      fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+      backdrop(ctx);
       for (const [box, title] of [[BONES, BAG_TEXTS.pile], [FISH, BAG_TEXTS.line]] as const) {
         text(ctx, title, box.x + box.width / 2, 30, 26, COLORS.open);
         panel(ctx, box);

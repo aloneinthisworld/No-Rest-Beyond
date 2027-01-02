@@ -1,7 +1,6 @@
 @font-face {
-  font-family: Lora;
-  src: url('./font/lora.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: Marcellus;
+  src: url('./font/marcellus.woff2') format('woff2');
 }
 
 html,
@@ -43,8 +42,8 @@ body {
   gap: 12px;
   padding: 16px;
   background: rgb(13 11 14 / 95%);
-  color: #d9cbb0;
-  font: 18px Lora, Georgia, serif;
+  color: #f4efe2;
+  font: 18px Marcellus, Georgia, serif;
   touch-action: auto;
 }
 .code-box p {
@@ -54,9 +53,9 @@ body {
 .code-box textarea {
   width: min(560px, 90vw);
   height: 32vh;
-  border: 2px solid #8a6a3c;
+  border: 2px solid #7a7975;
   background: #17140f;
-  color: #d9cbb0;
+  color: #f4efe2;
   font: 14px monospace;
   user-select: text;
   -webkit-user-select: text;
@@ -65,8 +64,8 @@ body {
   min-width: 120px;
   min-height: 48px;
   margin: 0 8px;
-  border: 2px solid #8a6a3c;
-  background: #2a2420;
-  color: inherit;
+  border: 2px solid #7a7975;
+  background: linear-gradient(#b3160f, #560303);
+  color: #ffc21a;
   font: inherit;
 }

@@ -95,7 +95,7 @@ export function createTitleScene(app: App): Scene {
     moving: true,
     draw(ctx, passed) {
       time += passed;
-      drawTitle(ctx, big.map(({ label }) => label), time, app.pictures);
+      drawTitle(ctx, panel ? null : big.map(({ label }) => label), time, app.pictures);
       panel?.draw(ctx, passed);
     },
     down: (point) => (panel ? panel.down(point) : choices.find(({ box }) => isInside(point, box))?.act()),

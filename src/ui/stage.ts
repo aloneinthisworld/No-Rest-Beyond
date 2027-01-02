@@ -24,7 +24,7 @@ export function openStage(draw: () => void): { canvas: HTMLCanvasElement; ctx: C
       new ResizeObserver(resize).observe(stage);
       resize();
       // A canvas does not wait for its font. Without the font, the words stay in the other one.
-      document.fonts.load('20px Lora').then(draw, () => {});
+      document.fonts.load('20px Marcellus').then(draw, () => {});
     },
   };
 }

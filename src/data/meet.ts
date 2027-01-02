@@ -13,7 +13,4 @@ export const MEET = {
   near: 110,
   /** The screen goes dark while the pair rests. */
   restTime: 700,
-  /** The small bars in the corner are seen for this long after the last change, and then fade. */
-  barsTime: 3000,
-  barsFade: 400,
 };

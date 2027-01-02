@@ -85,4 +85,15 @@ Only for testing. They must not be in the final game:
 
 ## Added by request: art style
 - Pictures always keep their proportions. Change only the height (src/data/sizes.ts); the width follows.
-- Mature, dark, hand-painted fantasy. No pixel art, no visible dots, nothing childish.
+- "8 Art direction" in the project folder is the only style for the whole game. Read it before any picture,
+  model, effect or screen, and check the result with its section 19. In short: the look of fantasy RPGs of the
+  early 2000s, simple shapes with very rich hand-painted textures, strong silhouettes, bold colours on
+  creatures, natural colours in places, depth and mist, matte surfaces.
+- Mature, never childish. No pixel art, no flat colours, no glossy plastic, no photorealism.
+- Screens: red buttons with gold letters, black panels in worn metal, round portraits. src/ui/kit.ts and
+  src/ui/frames.ts draw them. Health is green, energy is yellow.
+- Everything is newly made for this game. Nothing is cut out of or traced from another game.
+
+## The move to Godot
+- Viktor decided that the game moves to Godot with real 3D. This browser game stays playable.
+  The rules above about the canvas, TypeScript and "No 3D" are only for this browser game.
