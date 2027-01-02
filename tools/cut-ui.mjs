@@ -1,3 +1,6 @@
+// The game does not use these older sheets any more: src/ui/kit.ts draws the kit, and the icons are newer.
+// Running this would put the older icons back.
+//
 // Cuts the pieces of the painted interface kit and the skill icons out of their sheets.
 //
 //   npm run cut-ui -- "path/to/folder"     the folder with the painted sheets

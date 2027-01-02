@@ -13,7 +13,7 @@ export interface Sign {
 }
 
 const SIZE = 34;
-const GAP = 6;
+const GAP = 12;
 /** A finger needs more room than the sign. */
 const TOUCH = 18;
 
@@ -46,15 +46,15 @@ export function signsOf(state: FightState, who: Actor): Sign[] {
   return signs;
 }
 
-/** One below the other, beginning under the left end of the health bar. */
-export function signBox(bar: Box, n: number): Box {
-  return { x: bar.x - SIZE - 2, y: bar.y + 6 + n * (SIZE + GAP), width: SIZE, height: SIZE };
+/** One beside the other, beginning at the left end of their place. */
+export function signBox(row: Box, n: number): Box {
+  return { x: row.x + n * (SIZE + GAP), y: row.y, width: SIZE, height: SIZE };
 }
 
-export function signAt(point: Point, bar: Box, signs: Sign[]): Sign | null {
+export function signAt(point: Point, row: Box, signs: Sign[]): Sign | null {
   const near = signs.filter((_, n) => {
-    const { x, y } = signBox(bar, n);
-    return point.x > x - TOUCH && point.x < x + SIZE + TOUCH && point.y > y - GAP / 2 && point.y < y + SIZE + GAP / 2;
+    const { x, y } = signBox(row, n);
+    return point.x > x - GAP / 2 && point.x < x + SIZE + GAP / 2 && point.y > y - TOUCH && point.y < y + SIZE + TOUCH;
   });
   return near[0] ?? null;
 }
@@ -63,9 +63,9 @@ export function signWords({ id, count }: Sign): string {
   return SIGN_TEXTS[id](count ?? 0);
 }
 
-export function drawSigns(ctx: CanvasRenderingContext2D, bar: Box, signs: Sign[]): void {
+export function drawSigns(ctx: CanvasRenderingContext2D, row: Box, signs: Sign[]): void {
   signs.forEach(({ id, count }, n) => {
-    const { x, y } = signBox(bar, n);
+    const { x, y } = signBox(row, n);
     ctx.save();
     ctx.translate(x + SIZE / 2, y + SIZE / 2);
     ctx.fillStyle = COLORS.night;

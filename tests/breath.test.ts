@@ -44,12 +44,15 @@ describe('in the fight', () => {
     return log;
   }
 
+  /** The round faces show only a part of a picture. */
+  const isWhole = (values: unknown[]) => values.length === 5;
+
   it('the feet never move, and the rest does', () => {
     const [a, b] = [drawn(0), drawn(900)];
-    // The first translate is the shake of the screen, and the second is where the feet stand.
-    expect(a.translate).toEqual([[0, 0], [330, 384]]);
+    // The shake of the screen, the ring of light under Viktor, whose turn it is, and where Rose's feet stand.
+    expect(a.translate).toEqual([[0, 0], [130, 384], [330, 384]]);
     expect(b.translate).toEqual(a.translate);
-    expect(a.drawImage).toEqual([['the picture', -60.75, -162, 121.5, 162]]);
+    expect(a.drawImage.filter(isWhole)).toEqual([['the picture', -60.75, -162, 121.5, 162]]);
     expect(b.transform).not.toEqual(a.transform);
   });
 

@@ -17,10 +17,11 @@ import type { Worn } from '../game/gear';
 import { newGame } from '../game/game';
 import type { Game } from '../game/game';
 import { xpForLevel } from '../game/levels';
+import { screenAt } from '../world/zones';
 import { buttonBox } from '../ui/buttons';
-import { COLORS, fillBox, text } from '../ui/draw';
-import { button, panel } from '../ui/kit';
-import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
+import { COLORS, text } from '../ui/draw';
+import { backdrop, button, panel } from '../ui/kit';
+import { GAME_WIDTH, isInside } from '../ui/screen';
 import type { Box } from '../ui/screen';
 import { createFightScene } from './fight';
 import { enterZone } from './loading';
@@ -111,7 +112,7 @@ const side = (n: number, right: boolean): Box => ({ ...cell(n), x: cell(n).x + (
 
 /** Everything that a test needs: a pair, a level, gear, an enemy, and any screen of the world. */
 export function createTestRoom(app: App, title: () => Scene, close: () => void): Panel {
-  const fight = (): Scene => createFightScene(app, { setup: setupNow(), again: fight, done: title });
+  const fight = (): Scene => createFightScene(app, { setup: setupNow(), background: screenAt(ZONES, SCREENS[picks.place]).background, again: fight, done: title });
   /** This journey is never saved by itself, so the real one stays where it is. */
   const walk = () => {
     app.testing = true;
@@ -131,7 +132,7 @@ export function createTestRoom(app: App, title: () => Scene, close: () => void):
   };
   return {
     draw(ctx) {
-      fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+      backdrop(ctx);
       text(ctx, TEST_TEXTS.title, GAME_WIDTH / 2, 32, 30, COLORS.open);
       NAMES.forEach((name, n) => {
         const box = cell(n);

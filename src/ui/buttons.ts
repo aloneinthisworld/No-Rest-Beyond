@@ -25,7 +25,7 @@ const WIDTH = (GAME_WIDTH - GAP * (BUTTONS.length + 1)) / BUTTONS.length;
 /** On the title screen: continue, a new game and the saves. */
 export const BIG_BOXES: Box[] = [0, 1, 2].map((n) => ({ x: 300, y: 150 + n * 96, width: 360, height: HEIGHT }));
 /** In the world: the way to the menu. */
-export const WORLD_BACK_BOX: Box = { x: 14, y: 14, width: 130, height: HEIGHT };
+export const WORLD_BACK_BOX: Box = { x: 816, y: 14, width: 130, height: HEIGHT };
 /** In the world: what can be done here, like resting at a lamp. */
 export const ACTION_BOX: Box = { x: 380, y: 448, width: 200, height: HEIGHT };
 /** In the world, below a panel: one or two buttons. */

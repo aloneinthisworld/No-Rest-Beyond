@@ -1,206 +1,271 @@
-import { COLORS, fillBox, text } from './draw';
-import type { Pictures } from './pictures';
-import { BUTTON, PANEL, buttonPieces, panelCorner, tiles } from './pieces';
-import { isInside } from './screen';
+import { COLORS, FONT, fillBox, text } from './draw';
+import type { Picture, Pictures } from './pictures';
+import { GAME_HEIGHT, GAME_WIDTH, isInside } from './screen';
 import type { Box, Point } from './screen';
+import { blend, stamp } from './stamp';
 
-/** The painted kit. Without it, or while a picture is missing, everything is drawn as plain boxes. */
+type Pen = CanvasRenderingContext2D;
+
+/** The pictures of the icons. While one is missing, its frame stays empty. */
 let pictures: Pictures = () => null;
 /** Where a finger or the mouse is down, so that a button can answer at once. */
 let touched: Point | null = null;
-/** Every size is put together once, sharp enough for a phone. */
-const ready = new Map<string, HTMLCanvasElement>();
-const SHARP = 2.5;
-const STONE_PARTS = ['corner', 'edge', 'ornament', 'fill'];
-export const KIT_ART = [...['normal', 'pressed', 'disabled'].map((state) => `ui_button_${state}`), ...STONE_PARTS.map((part) => `ui_${part}_stone`)];
-/** Room around a drawing for the ornaments, in game pixels. */
-const ROOM = 8;
-const DISABLED_ALPHA = 0.5;
 
 export function useKit(painted: Pictures): void {
   pictures = painted;
-  // Asked for now, so that the first tap already finds the pressed button.
-  KIT_ART.forEach(pictures);
 }
 
 export function touch(point: Point | null): void {
   touched = point;
 }
 
-export function button(ctx: CanvasRenderingContext2D, box: Box, label: string, usable: boolean): void {
+/** Red, in a frame of dark metal, with gold letters. */
+export function button(ctx: Pen, box: Box, label: string, usable: boolean): void {
   const pressed = usable && touched !== null && isInside(touched, box);
   const state = !usable ? 'disabled' : pressed ? 'pressed' : 'normal';
-  const painted = pictures(`ui_button_${state}`);
-  if (painted) {
-    ctx.save();
-    if (!usable) ctx.globalAlpha = DISABLED_ALPHA;
-    drawReady(ctx, `button ${state}`, box, (pen) => paintButton(pen, painted.image, box));
-    ctx.restore();
-  } else {
-    plainBox(ctx, box, usable && !pressed ? COLORS.panel : COLORS.panelDim, usable ? COLORS.edge : COLORS.ground);
+  if (!stamp(ctx, `button ${state}`, box, (pen) => paintButton(pen, box, state))) {
+    plainBox(ctx, box, usable && !pressed ? COLORS.button : COLORS.panelDim, COLORS.edge);
   }
-  const y = box.y + box.height / 2 + (pressed ? 2 : 0);
-  text(ctx, label, box.x + box.width / 2, y, 26, usable ? COLORS.bone : COLORS.dim);
+  const y = box.y + box.height / 2 + (pressed ? 3 : 0);
+  const size = fitText(ctx, label, box.width - 30, 26);
+  text(ctx, label, box.x + box.width / 2, y, size, usable ? COLORS.open : COLORS.dim);
 }
 
-/** A stone panel of any size. */
-export function panel(ctx: CanvasRenderingContext2D, box: Box): void {
-  const parts = STONE_PARTS.map((part) => pictures(`ui_${part}_stone`)?.image);
-  if (parts.every((part) => part !== undefined)) {
-    const [corner, edge, ornament, fill] = parts as CanvasImageSource[];
-    drawReady(ctx, 'panel', box, (pen) => paintPanel(pen, { corner, edge, ornament, fill }, box));
-  } else {
-    plainBox(ctx, box, COLORS.panel, COLORS.edge);
-  }
+/** Black stone in a frame of worn metal. Any size. */
+export function panel(ctx: Pen, box: Box): void {
+  if (!stamp(ctx, 'panel', box, (pen) => paintPanel(pen, box))) plainBox(ctx, box, COLORS.panel, COLORS.edge);
 }
 
-export function bar(ctx: CanvasRenderingContext2D, box: Box, value: number, max: number, color: string): void {
+/** The strip of leather at the top of a panel, where its title stands. */
+export function header(ctx: Pen, box: Box): void {
+  if (stamp(ctx, 'header', box, (pen) => paintHeader(pen, box))) return;
+  fillBox(ctx, box, COLORS.panelDim);
+}
+
+/** A flat place cut into a panel, for one row of a list. */
+export function slot(ctx: Pen, { x, y, width, height }: Box, chosen = false): void {
+  fillBox(ctx, { x, y, width, height }, chosen ? '#3a2a08' : '#141414');
+  fillBox(ctx, { x, y, width, height: 2 }, '#050505');
+  fillBox(ctx, { x, y: y + height - 1, width, height: 1 }, '#3d3c3a');
+  if (!chosen) return;
+  ctx.strokeStyle = COLORS.open;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+}
+
+/** Darkness between the world and a window in front of it. */
+export function backdrop(ctx: Pen, strength = 0.62): void {
+  ctx.save();
+  ctx.globalAlpha = strength;
+  fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.shadow);
+  ctx.restore();
+}
+
+/** A bright bar that looks round. Without words it is only a bar. */
+export function bar(ctx: Pen, box: Box, value: number, max: number, color: string, size = Math.min(16, box.height * 0.84)): void {
   const { x, y, width, height } = box;
-  const full = (width * value) / max;
+  const full = Math.max(0, Math.min(1, value / max)) * width;
+  fillBox(ctx, { x: x - 3, y: y - 3, width: width + 6, height: height + 6 }, COLORS.shadow);
   fillBox(ctx, { x: x - 2, y: y - 2, width: width + 4, height: height + 4 }, COLORS.edge);
   fillBox(ctx, { x: x - 1, y: y - 1, width: width + 2, height: height + 2 }, COLORS.shadow);
   fillBox(ctx, box, COLORS.empty);
   fillBox(ctx, { ...box, width: full }, color);
   ctx.save();
-  // Light from above, so that the colour looks round.
-  ctx.globalAlpha = 0.2;
-  fillBox(ctx, { x, y: y + 1, width: full, height: height * 0.3 }, COLORS.flash);
-  ctx.globalAlpha = 0.3;
-  fillBox(ctx, { x, y: y + height * 0.7, width: full, height: height * 0.3 }, COLORS.shadow);
+  const layer = (from: number, to: number, alpha: number, shade: string) => {
+    ctx.globalAlpha = alpha;
+    fillBox(ctx, { x, y: y + height * from, width: full, height: height * (to - from) }, shade);
+  };
+  // Light from above, and darker towards the bottom.
+  layer(0, 0.5, 0.16, COLORS.flash);
+  layer(0.14, 0.36, 0.28, COLORS.flash);
+  layer(0.6, 1, 0.24, COLORS.shadow);
+  layer(0.82, 1, 0.26, COLORS.shadow);
   ctx.restore();
-  text(ctx, `${value} / ${max}`, x + width / 2, y + height / 2 + 1, 15);
+  if (size > 0) text(ctx, `${value} / ${max}`, x + width / 2, y + height / 2 + 1, size, COLORS.flash);
 }
 
-/** A square picture in a thin frame. Without a picture only the frame is seen. */
-export function icon(ctx: CanvasRenderingContext2D, box: Box, name: string): void {
-  plainBox(ctx, box, COLORS.panelDim, COLORS.edge);
+/** A square picture that fills its metal frame. Without a picture, the place is empty and dark. */
+export function icon(ctx: Pen, box: Box, name: string): void {
+  const inside = { x: box.x + 3, y: box.y + 3, width: box.width - 6, height: box.height - 6 };
+  fillBox(ctx, box, COLORS.shadow);
   const picture = pictures(name);
-  if (!picture) return;
-  const scale = Math.min((box.width - 4) / picture.width, (box.height - 4) / picture.height);
-  const [width, height] = [picture.width * scale, picture.height * scale];
-  ctx.drawImage(picture.image, box.x + (box.width - width) / 2, box.y + (box.height - height) / 2, width, height);
+  if (picture) fillWith(ctx, picture, inside);
+  else fillBox(ctx, inside, COLORS.panelDim);
+  stamp(ctx, 'icon', box, (pen) => paintIconFrame(pen, box));
 }
 
-function plainBox(ctx: CanvasRenderingContext2D, box: Box, color: string, edge: string): void {
+/** The middle of a picture, as big as the box. Nothing is stretched. */
+function fillWith(ctx: Pen, { image, width, height }: Picture, box: Box): void {
+  const scale = Math.max(box.width / width, box.height / height);
+  const [w, h] = [box.width / scale, box.height / scale];
+  ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h, box.x, box.y, box.width, box.height);
+}
+
+/** The biggest letters, up to this size, with which the words are not wider than the room. */
+export function fitText(ctx: Pen, words: string, room: number, size: number): number {
+  ctx.save();
+  ctx.font = `${size}px ${FONT}`;
+  const { width } = ctx.measureText(words);
+  ctx.restore();
+  return width > room ? Math.floor((size * room) / width) : size;
+}
+
+function plainBox(ctx: Pen, box: Box, color: string, edge: string): void {
   fillBox(ctx, box, color);
   ctx.strokeStyle = edge;
   ctx.lineWidth = 2;
   ctx.strokeRect(box.x + 1, box.y + 1, box.width - 2, box.height - 2);
 }
 
-type Pen = CanvasRenderingContext2D;
+// ---- Painting. Everything below happens once for each size. ----
 
-function drawReady(ctx: Pen, name: string, { x, y, width, height }: Box, paint: (pen: Pen) => void): void {
-  const key = `${name} ${width} ${height}`;
-  let done = ready.get(key);
-  if (!done) {
-    done = document.createElement('canvas');
-    done.width = Math.ceil((width + 2 * ROOM) * SHARP);
-    done.height = Math.ceil((height + 2 * ROOM) * SHARP);
-    const pen = done.getContext('2d')!;
-    pen.imageSmoothingQuality = 'high';
-    pen.scale(SHARP, SHARP);
-    pen.translate(ROOM, ROOM);
-    paint(pen);
-    ready.set(key, done);
-  }
-  ctx.drawImage(done, x - ROOM, y - ROOM, done.width / SHARP, done.height / SHARP);
-}
+/** The same number for the same n every time, from 0 to 1. */
+const some = (n: number) => Math.abs((Math.sin(n * 127.1) * 43758.5453) % 1);
 
-function paintButton(pen: Pen, image: CanvasImageSource, { width, height }: Box): void {
-  const scale = height / BUTTON.body;
-  const tall = 213;
-  for (const { from, wide, x, turned, softLeft, softRight } of buttonPieces(width, height)) {
-    const soft = { left: softLeft ? BUTTON.soft : 0, right: softRight ? BUTTON.soft : 0 };
-    const piece = softPiece(image, { x: from, y: 0, width: wide, height: tall }, soft);
-    drawPiece(pen, piece, { x, y: -BUTTON.top * scale, width: wide * scale, height: tall * scale }, turned);
-  }
-}
-
-type Stone = Record<'corner' | 'edge' | 'ornament' | 'fill', CanvasImageSource>;
-
-function paintPanel(pen: Pen, stone: Stone, { width, height }: Box): void {
-  const { scale, soft, over } = PANEL;
-  pen.save();
+/** A box whose corners are cut off. */
+function cutBox(pen: Pen, grow: number, width: number, height: number, cut: number): void {
+  const [l, t, r, b] = [grow, grow, width - grow, height - grow];
+  const c = Math.max(1, cut - grow * 0.45);
   pen.beginPath();
-  pen.rect(1, 1, width - 2, height - 2);
-  pen.clip();
-  // Each tile lies half a pixel over its neighbours, so that no line shines through.
-  const size = PANEL.stone;
-  for (const row of tiles(0, height, size)) {
-    for (const column of tiles(0, width, size)) {
-      drawPiece(pen, stone.fill, { x: column.at - 0.5, y: row.at - 0.5, width: size + 1, height: size + 1 }, column.turned, row.turned);
-    }
-  }
-  // A little darker, so that words are easy to read.
-  pen.globalAlpha = 0.35;
-  fillBox(pen, { x: 0, y: 0, width, height }, COLORS.night);
-  pen.restore();
-
-  const edge = softPiece(stone.edge, { x: 0, y: 0, width: 84, height: 62 }, { bottom: 34 });
-  const ornament = softPiece(stone.ornament, { x: 0, y: 0, width: 244, height: 75 }, { left: soft, right: soft, bottom: 30 });
-  const shown = panelCorner(width, height) / scale;
-  const cut = Math.min(PANEL.corner, shown + over.x);
-  const corner = softPiece(stone.corner, { x: 0, y: 0, width: cut, height: cut }, { right: soft, bottom: soft });
-
-  // The top edge is drawn four times, each time with the panel turned a quarter further.
-  for (let side = 0; side < 4; side++) {
-    const [long, deep] = side % 2 === 0 ? [width, height] : [height, width];
-    pen.save();
-    pen.translate(width / 2, height / 2);
-    pen.rotate((side * Math.PI) / 2);
-    pen.translate(-long / 2, -deep / 2);
-    pen.save();
-    pen.beginPath();
-    pen.rect(4, -ROOM, long - 8, deep);
-    pen.clip();
-    for (const { at, turned } of tiles(0, long, 84 * scale)) {
-      drawPiece(pen, edge, { x: at, y: -PANEL.edgeTop * scale, width: 84 * scale, height: 62 * scale }, turned);
-    }
-    pen.restore();
-    if (long >= PANEL.ornamentFrom) {
-      const wide = 244 * scale;
-      drawPiece(pen, ornament, { x: (long - wide) / 2, y: -PANEL.ornamentTop * scale, width: wide, height: 75 * scale }, false);
-    }
-    pen.restore();
-  }
-  for (const [right, bottom] of [[false, false], [true, false], [false, true], [true, true]]) {
-    const side = cut * scale;
-    const x = right ? width - side + over.x * scale : -over.x * scale;
-    const y = bottom ? height - side + over.y * scale : -over.y * scale;
-    drawPiece(pen, corner, { x, y, width: side, height: side }, right, bottom);
-  }
+  const points = [[l + c, t], [r - c, t], [r, t + c], [r, b - c], [r - c, b], [l + c, b], [l, b - c], [l, t + c]];
+  points.forEach(([x, y], n) => (n === 0 ? pen.moveTo(x, y) : pen.lineTo(x, y)));
+  pen.closePath();
 }
 
-function drawPiece(pen: Pen, image: CanvasImageSource, box: Box, turnedX: boolean, turnedY = false): void {
+/** Worn metal around the edge, lit from above. Leaves the inside free. */
+function paintFrame(pen: Pen, width: number, height: number, thick: number, cut: number, light = '#8d8c88', dark = '#35353a'): void {
   pen.save();
-  pen.translate(box.x + (turnedX ? box.width : 0), box.y + (turnedY ? box.height : 0));
-  pen.scale(turnedX ? -1 : 1, turnedY ? -1 : 1);
-  pen.drawImage(image, 0, 0, box.width, box.height);
+  pen.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  pen.shadowBlur = 10;
+  pen.shadowOffsetY = 4;
+  cutBox(pen, 0, width, height, cut);
+  pen.fillStyle = '#060606';
+  pen.fill();
   pen.restore();
+
+  cutBox(pen, 1.2, width, height, cut);
+  pen.fillStyle = blend(pen, [0, 0, 0, height], [0, light], [Math.min(0.4, 16 / height), '#5d5d60'], [0.6, '#4a4a4e'], [1, dark]);
+  pen.fill();
+  pen.save();
+  pen.clip();
+  // Scratches and dents, only where the metal is.
+  const count = Math.round((width + height) / 3);
+  for (let n = 0; n < count; n++) {
+    const along = some(n) * 2 * (width + height);
+    const deep = some(n + 400) * thick;
+    const [x, y] =
+      along < width ? [along, deep] : along < 2 * width ? [along - width, height - deep] : along < 2 * width + height ? [deep, along - 2 * width] : [width - deep, along - 2 * width - height];
+    const flat = along < 2 * width;
+    pen.globalAlpha = 0.1 + 0.22 * some(n + 90);
+    pen.fillStyle = n % 3 === 0 ? '#d8d6cf' : '#000000';
+    const long = 2 + 9 * some(n + 7);
+    pen.fillRect(x, y, flat ? long : 1, flat ? 1 : long);
+  }
+  pen.restore();
+
+  // A line of light on the outer edge and a line of shadow on the inner one.
+  cutBox(pen, 2, width, height, cut);
+  pen.lineWidth = 1;
+  pen.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+  pen.stroke();
+  cutBox(pen, thick - 0.6, width, height, cut);
+  pen.lineWidth = 2;
+  pen.strokeStyle = '#08080a';
+  pen.stroke();
 }
 
-/** A part of a painting whose sides fade out over some dots. */
-function softPiece(
-  image: CanvasImageSource,
-  { x, y, width, height }: Box,
-  soft: Partial<Record<'left' | 'right' | 'bottom', number>>,
-): HTMLCanvasElement {
-  const piece = document.createElement('canvas');
-  piece.width = Math.round(width);
-  piece.height = Math.round(height);
-  const pen = piece.getContext('2d')!;
-  pen.drawImage(image, x, y, width, height, 0, 0, piece.width, piece.height);
-  pen.globalCompositeOperation = 'destination-in';
-  const fade = (fromX: number, fromY: number, toX: number, toY: number) => {
-    const shade = pen.createLinearGradient(fromX, fromY, toX, toY);
-    shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    shade.addColorStop(1, 'rgba(0, 0, 0, 1)');
-    pen.fillStyle = shade;
-    pen.fillRect(0, 0, piece.width, piece.height);
+/** Soft spots of colour, each in its own place. */
+function clouds(pen: Pen, width: number, height: number, count: number, biggest: number, colors: string[]): void {
+  for (let n = 0; n < count; n++) {
+    const [x, y, size] = [width * some(n + 1), height * some(n + 51), biggest * (0.25 + 0.75 * some(n + 11))];
+    const cloud = pen.createRadialGradient(x, y, 0, x, y, size);
+    cloud.addColorStop(0, colors[n % colors.length]);
+    cloud.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    pen.fillStyle = cloud;
+    pen.fillRect(x - size, y - size, 2 * size, 2 * size);
+  }
+}
+
+function paintButton(pen: Pen, { width, height }: Box, state: 'normal' | 'pressed' | 'disabled'): void {
+  const thick = 7;
+  const cut = 13;
+  paintFrame(pen, width, height, thick, cut, state === 'disabled' ? '#5c5b59' : '#8d8c88');
+  const reds: Record<typeof state, string[]> = {
+    normal: ['#b3160f', '#8c0a08', '#560303'],
+    pressed: ['#4a0202', '#6e0504', '#8a0b08'],
+    disabled: ['#3d2927', '#2c1d1c', '#1d1313'],
   };
-  if (soft.left) fade(0, 0, soft.left, 0);
-  if (soft.right) fade(piece.width, 0, piece.width - soft.right, 0);
-  if (soft.bottom) fade(0, piece.height, 0, piece.height - soft.bottom);
-  return piece;
+  const [top, middle, bottom] = reds[state];
+  cutBox(pen, thick, width, height, cut);
+  pen.fillStyle = blend(pen, [0, thick, 0, height - thick], [0, top], [0.48, middle], [1, bottom]);
+  pen.fill();
+  pen.save();
+  pen.clip();
+  // Painted by hand: soft spots of light and dark.
+  clouds(pen, width, height, (width * height) / 300, 24, ['rgba(255, 90, 60, 0.13)', 'rgba(0, 0, 0, 0.16)']);
+  pen.restore();
+  // The edge of the red stone catches the light.
+  cutBox(pen, thick + 3, width, height, cut);
+  pen.lineWidth = 2;
+  const lit = state === 'disabled' ? 0.12 : 0.5;
+  const colors: [number, string][] = [[0, `rgba(255, 120, 90, ${lit})`], [0.5, 'rgba(120, 10, 5, 0.25)'], [1, 'rgba(0, 0, 0, 0.55)']];
+  if (state === 'pressed') colors.forEach((stop, n) => (stop[1] = [colors[2][1], colors[1][1], 'rgba(255, 120, 90, 0.3)'][n]));
+  pen.strokeStyle = blend(pen, [0, thick, 0, height - thick], ...colors);
+  pen.stroke();
+}
+
+function paintPanel(pen: Pen, { width, height }: Box): void {
+  const thick = 8;
+  const cut = 14;
+  paintFrame(pen, width, height, thick, cut);
+  cutBox(pen, thick, width, height, cut);
+  pen.fillStyle = '#0d0d0e';
+  pen.fill();
+  pen.save();
+  pen.clip();
+  // Clouds in the black stone.
+  clouds(pen, width, height, (width * height) / 900, 60, ['rgba(104, 101, 98, 0.13)', 'rgba(0, 0, 0, 0.2)']);
+  pen.fillStyle = blend(pen, [0, thick, 0, thick + 16], [0, 'rgba(0, 0, 0, 0.7)'], [1, 'rgba(0, 0, 0, 0)']);
+  pen.fillRect(0, 0, width, thick + 16);
+  pen.restore();
+  // A small plate holds each corner.
+  for (const [x, y] of [[9, 9], [width - 9, 9], [9, height - 9], [width - 9, height - 9]]) paintRivet(pen, x, y, 3.6);
+}
+
+function paintRivet(pen: Pen, x: number, y: number, size: number): void {
+  for (const [grow, color, move] of [[1.4, '#050505', 0], [1, '#6b6a68', 0], [0.55, '#c9c6bd', -0.25]] as const) {
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.arc(x + size * move, y + size * move, size * grow, 0, 2 * Math.PI);
+    pen.fill();
+  }
+}
+
+function paintHeader(pen: Pen, { width, height }: Box): void {
+  pen.fillStyle = blend(pen, [0, 0, 0, height], [0, '#4a413b'], [0.5, '#332c28'], [1, '#1f1a18']);
+  pen.fillRect(0, 0, width, height);
+  for (let n = 0; n < (width * height) / 60; n++) {
+    pen.globalAlpha = 0.07;
+    pen.fillStyle = n % 2 === 0 ? '#c0a88e' : '#000000';
+    pen.fillRect(width * some(n), height * some(n + 77), 1 + 7 * some(n + 5), 1);
+  }
+  pen.globalAlpha = 1;
+  fillBox(pen, { x: 0, y: height - 2, width, height: 2 }, '#070707');
+  fillBox(pen, { x: 0, y: height, width, height: 1 }, '#55524e');
+}
+
+function paintIconFrame(pen: Pen, { width, height }: Box): void {
+  const ring = (grow: number, line: number, color: string | CanvasGradient) => {
+    pen.beginPath();
+    pen.roundRect(grow, grow, width - 2 * grow, height - 2 * grow, 4);
+    pen.lineWidth = line;
+    pen.strokeStyle = color;
+    pen.stroke();
+  };
+  // A little light over the upper half, like glass.
+  pen.fillStyle = blend(pen, [0, 3, 0, height * 0.5], [0, 'rgba(255, 255, 255, 0.2)'], [1, 'rgba(255, 255, 255, 0)']);
+  pen.fillRect(3, 3, width - 6, height * 0.5);
+  ring(1, 4, '#060606');
+  ring(2, 2.4, blend(pen, [0, 0, width, height], [0, '#c9c7c0'], [0.5, '#6f6e6c'], [1, '#3a3a3d']));
+  ring(4, 1.4, 'rgba(0, 0, 0, 0.75)');
 }

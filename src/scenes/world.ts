@@ -94,8 +94,6 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
   let panel: Panel | null = null;
   /** How long the pair has been resting, or null. */
   let resting: number | null = null;
-  /** How long ago the small bars changed. */
-  let calm = 0;
 
   const close = () => (panel = null);
   const open = (next: Panel) => {
@@ -149,6 +147,7 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
     app.go(
       createFightScene(app, {
         setup: fightWith(game, id, golden),
+        background: screenAt(ZONES, game.place).background,
         done: (fight) => {
           const before = game;
           const won = fight.result === 'won';
@@ -307,16 +306,13 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
 
   function live(time: number): void {
     arrived += time;
-    const { heroes } = game;
     change(breathe(game, time));
-    calm = game.heroes === heroes ? calm + time : 0;
     if (resting !== null) {
       const wasDark = resting >= MEET.restTime;
       resting += time;
       if (!wasDark && resting >= MEET.restTime) {
         change(restAt(game, world.human.x));
         app.save();
-        calm = 0;
         panel = createMessage(WORLD_TEXTS.rested, WORLD_TEXTS.restedLines, [
           goOn,
           { label: TALENT_TEXTS.forget, act: askToForget },
@@ -367,7 +363,8 @@ export function createWorldScene(app: App, game: Game, { facing = 1, fledFrom = 
         signs: Object.fromEntries(screenAt(ZONES, game.place).people.map(({ id }) => [id, signOf(game, id)])),
       };
       drawWorld(ctx, world, view, game.pair, app.pictures, clock);
-      if (closing === 0) drawCondition(ctx, game, calm);
+      // A window needs the whole screen for itself.
+      if (closing === 0 && !panel) drawCondition(ctx, game, app.pictures);
       if (resting !== null) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - Math.abs(resting / MEET.restTime - 1));

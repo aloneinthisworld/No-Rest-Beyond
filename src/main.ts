@@ -8,13 +8,13 @@ import { createLoadingScene } from './scenes/loading';
 import { createTitleScene } from './scenes/title';
 import { createTrippedScene } from './scenes/tripped';
 import { createPlayer } from './sound/player';
-import { KIT_ART, touch, useKit } from './ui/kit';
+import { touch, useKit } from './ui/kit';
 import { createPictures, loadPicture } from './ui/pictures';
 import { toGame } from './ui/screen';
 import type { Point } from './ui/screen';
 import { openStage } from './ui/stage';
 import { drawPause } from './ui/pause';
-import { drawMistakes } from './ui/title';
+import { TITLE_ART, drawMistakes } from './ui/title';
 import { checkContent } from './world/content';
 import { checkZones } from './world/zones';
 
@@ -67,7 +67,7 @@ const app: App = {
   },
 };
 useKit(app.pictures);
-let scene: Scene = createLoadingScene(app, [...KIT_ART, 'bg_title_a'], () => createTitleScene(app));
+let scene: Scene = createLoadingScene(app, TITLE_ART, () => createTitleScene(app));
 
 /** When something breaks, the player sees kind words instead of a frozen picture. */
 function trip(error: unknown): void {

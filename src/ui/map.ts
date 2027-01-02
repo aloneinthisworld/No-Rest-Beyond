@@ -1,8 +1,9 @@
 import { MAP, ROADS } from '../data/map';
 import { MAP_TEXTS } from '../data/texts';
-import { COLORS, fillBox, text } from './draw';
+import { COLORS, text } from './draw';
+import { backdrop, header, panel } from './kit';
 import { drawGlow } from './lights';
-import { GAME_HEIGHT, GAME_WIDTH } from './screen';
+import { GAME_WIDTH } from './screen';
 import type { Box } from './screen';
 
 export interface MapView {
@@ -15,16 +16,19 @@ export interface MapView {
   lines: string[];
 }
 
+const FRAME: Box = { x: 10, y: 6, width: GAME_WIDTH - 20, height: 432 };
 const SIZE = 88;
 /** Bigger than the drawn point, for thumbs. */
 export const pointBox = (n: number): Box => ({ x: MAP[n].x - SIZE / 2, y: MAP[n].y - SIZE / 2, width: SIZE, height: SIZE });
 
 export function drawMap(ctx: CanvasRenderingContext2D, { here, chosen, lit, lines }: MapView, time: number): void {
-  fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
-  text(ctx, MAP_TEXTS.title, GAME_WIDTH / 2, 34, 32, COLORS.open);
+  backdrop(ctx);
+  panel(ctx, FRAME);
+  header(ctx, { x: FRAME.x + 8, y: FRAME.y + 8, width: FRAME.width - 16, height: 46 });
+  text(ctx, MAP_TEXTS.title, GAME_WIDTH / 2, 38, 30, COLORS.open);
   for (const road of ROADS) {
-    drawRoad(ctx, road, 11, COLORS.ground);
-    drawRoad(ctx, road, 5, COLORS.edge);
+    drawRoad(ctx, road, 13, COLORS.shadow);
+    drawRoad(ctx, road, 7, COLORS.road);
   }
   text(ctx, MAP_TEXTS.upper, 344, 92, 19, COLORS.dim);
   text(ctx, MAP_TEXTS.lower, 344, 412, 19, COLORS.dim);

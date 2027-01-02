@@ -3,8 +3,8 @@ import { HIGHEST, LOUDEST } from '../save/settings';
 import type { Settings } from '../save/settings';
 import { buttonBox } from '../ui/buttons';
 import { COLORS, fillBox, text } from '../ui/draw';
-import { button, panel } from '../ui/kit';
-import { GAME_HEIGHT, GAME_WIDTH, isInside } from '../ui/screen';
+import { backdrop, button, panel } from '../ui/kit';
+import { GAME_WIDTH, isInside } from '../ui/screen';
 import type { Box } from '../ui/screen';
 import type { Panel } from './panel';
 import type { App } from './scene';
@@ -43,7 +43,7 @@ export function createSettings({ settings, set }: App, close: () => void): Panel
 
   return {
     draw(ctx) {
-      fillBox(ctx, { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT }, COLORS.night);
+      backdrop(ctx);
       text(ctx, SETTING_TEXTS.title, GAME_WIDTH / 2, 44, 36, COLORS.open);
       panel(ctx, { x: 22, y: TOP - 8, width: 454, height: 4 * (HEIGHT + 4) + 8 });
       panel(ctx, { x: 484, y: TOP - 8, width: 454, height: 4 * (HEIGHT + 4) + 8 });

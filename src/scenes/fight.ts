@@ -23,13 +23,15 @@ import type { App, Scene } from './scene';
 
 interface FightPlan {
   setup: FightSetup;
+  /** The painted place where they meet, like bg_zone01_a. */
+  background: string;
   /** Only the test fights can be fought again at once. */
   again?: () => Scene;
   /** What comes after the fight. */
   done: (fight: FightState) => Scene;
 }
 
-export function createFightScene(app: App, { setup, again, done }: FightPlan): Scene {
+export function createFightScene(app: App, { setup, again, done, background }: FightPlan): Scene {
   const random = seededRandom(Date.now());
   let fight = createFight(setup);
   let lines: string[] = [];
@@ -113,7 +115,7 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
       if (show.frozen === 0) breathing += time;
       animalMood = nextMood(animalMood, shownState(show, fight).animal, time);
       const labels = after.map(({ label }) => label);
-      drawFight(ctx, fight, lines, list(), show, app.settings, app.pictures, breathing, animalMood, labels);
+      drawFight(ctx, fight, lines, list(), show, app.settings, app.pictures, breathing, animalMood, labels, background);
       if (entrance > 0) drawEntrance(ctx, fight.enemy.name, entrance);
     },
     down(point) {
@@ -129,7 +131,7 @@ export function createFightScene(app: App, { setup, again, done }: FightPlan): S
         press(buttonAt(point)!);
       } else {
         const next = isOver() && after.find((_, n) => isInside(point, AFTER_BOXES[n]));
-        const sign = isFighting() && !isWaiting(show) && findSign(point, fight, app.pictures);
+        const sign = isFighting() && !isWaiting(show) && findSign(point, fight);
         if (next) next.act();
         else if (sign) lines = [signWords(sign)];
         else show = skip(show);

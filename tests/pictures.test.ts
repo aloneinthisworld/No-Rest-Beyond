@@ -25,7 +25,8 @@ const picture = { image: 'the picture', white: 'all white', width: 300, height: 
 
 it('Rose stands in the fight with her feet on the ground line', () => {
   const log = drawn((name) => (name === 'hero_rose_usual' ? picture : null));
-  const images = log.filter(([call]) => call === 'drawImage');
+  // The round face above the fight shows only a part of the picture.
+  const images = log.filter(({ 0: call, length }) => call === 'drawImage' && length === 6);
   expect(log).toContainEqual(['translate', 330, 384]);
   expect(images).toEqual([['drawImage', 'the picture', -60.75, -162, 121.5, 162]]);
 });
